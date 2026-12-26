@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolyGo — University Foreign Language Platform</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font for clean modern academic aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Subtle transitions and clean card styling */
+    .card-surface {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+    }
+
+    .card-interactive {
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .card-interactive:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.08);
+      transform: translateY(-1px);
+    }
+
+    /* Subtle pulse for microphone recording */
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+    .recording-pulse {
+      animation: micPulse 1.4s infinite;
+    }
+
+    /* Clean scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR (Hidden on onboarding screens for focus) -->
+  <header id="app-header" class="hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <button onclick="navigate('dashboard')" class="flex items-center gap-2.5 text-left">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-base font-extrabold tracking-tight text-slate-900 leading-none">PolyGo</div>
+          <div class="text-[11px] font-medium text-slate-500 mt-0.5">Language Learning Platform</div>
+        </div>
+      </button>
+
+      <!-- Theory / Lab Mode Switcher -->
+      <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button id="mode-btn-theory" onclick="switchMode('theory')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs">
+          Theory
+        </button>
+        <button id="mode-btn-lab" onclick="switchMode('lab')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          Lab
+        </button>
+      </div>
+
+      <!-- Right Controls: Language Switcher & Profile -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="navigate('language-select')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 transition-colors">
+          <span id="nav-lang-code" class="w-5 h-5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center">FR</span>
+          <span id="nav-lang-name" class="hidden sm:inline">French</span>
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div class="relative">
+          <button onclick="toggleProfileMenu()" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+            <div id="nav-avatar" class="w-7 h-7 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center">U</div>
+            <span id="nav-user-name" class="hidden md:inline text-sm font-semibold text-slate-700 max-w-[120px] truncate"></span>
+          </button>
+          <div id="profile-menu" class="hidden absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-lg p-2 z-50">
+            <div class="px-3 py-2 border-b border-slate-100 mb-1">
+              <p id="menu-user-name" class="text-sm font-bold text-slate-900 truncate"></p>
+              <p id="menu-user-reg" class="text-xs font-medium text-slate-500"></p>
+              <p id="menu-user-email" class="text-[11px] text-slate-400 truncate mt-0.5"></p>
+            </div>
+            <button onclick="toggleProfileMenu(); navigate('language-select')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Switch Language</button>
+            <button onclick="toggleProfileMenu(); navigate('auth-signin')" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50">Switch Account</button>
+            <button onclick="logout()" class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-50">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APPLICATION CONTAINER -->
+  <main id="app-root" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Rendered dynamically by JS -->
+  </main>
+
+  <!-- CLEAN NOTIFICATION MODAL (Replaces alert/confirm) -->
+  <div id="app-modal" class="hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6">
+      <h3 id="modal-title" class="text-lg font-bold text-slate-900"></h3>
+      <p id="modal-body" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       STORAGE KEYS & MULTI-LANGUAGE CATALOG
+       ========================================================================= */
+    const STORAGE_USERS_KEY = 'polygo_users_v2';
+    const STORAGE_SESSION_KEY = 'polygo_active_reg_v2';
+
+    const ACCENTS = ['é', 'è', 'ê', 'ë', 'à', 'â', 'ç', 'î', 'ï', 'ô', 'û', 'ù', 'œ'];
+
+    const QUESTION_TYPES = [
+      'All Types',
+      'Sentence Typing',
+      'Translation',
+      'Speaking',
+      'Conjugation',
+      'Error Correction',
+      'Transformation',
+      'Fill in the Blank',
+      'MCQ'
+    ];
+
+    const DIFFICULTY_LEVELS = ['All Levels', 'Easy', 'Moderate', 'Difficult'];
+
+    const LANGUAGES = [
+      {
+        id: 'french',
+        name: 'French',
+        nativeName: 'Français',
+        code: 'FR',
+        level: 'CEFR A1 Foundation',
+        description: 'Complete 5-module syllabus with detailed grammar notes, 81+ practice items, and shuffled MCQ quizzes.',
+        available: true
+      },
+      {
+        id: 'german',
+        name: 'German',
+        nativeName: 'Deutsch',
+        code: 'DE',
+        level: 'CEFR A1 Foundation',
+        description: 'Structured curriculum placeholder ready for module-by-module notes and exercises.',
+        available: false
+      },
+      {
+        id: 'spanish',
+        name: 'Spanish',
+        nativeName: 'Español',
+        code: 'ES',
+        level: 'CEFR A1 Foundation',
+        description: 'Structured curriculum placeholder ready for module-by-module notes and exercises.',
+        available: false
+      },
+      {
+        id: 'japanese',
+        name: 'Japanese',
+        nativeName: '日本語',
+        code: 'JA',
+        level: 'JLPT N5 Foundation',
+        description: 'Structured curriculum placeholder ready for module-by-module notes and exercises.',
+        available: false
+      },
+      {
+        id: 'chinese',
+        name: 'Chinese (Mandarin)',
+        nativeName: '中文',
+        code: 'ZH',
+        level: 'HSK 1 Foundation',
+        description: 'Structured curriculum placeholder ready for module-by-module notes and exercises.',
+        available: false
+      }
+    ];
+
+    /* =========================================================================
+       DETERMINISTIC SEEDED SHUFFLE (Per User + Module + Attempt)
+       ========================================================================= */
+    function hashSeed(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function createRng(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function seededShuffle(array, seedStr) {
+      const arr = array.slice();
+      const rng = createRng(hashSeed(seedStr));
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    /* =========================================================================
+       FRENCH MCQ QUIZ POOLS (15 Unique MCQs per Module — Easy / Moderate / Difficult)
+       ========================================================================= */
+    const FRENCH_QUIZ_POOLS = {
+      1: [
+        { id: 'fq1_1', difficulty: 'Easy', prompt: 'Which greeting is most appropriate when speaking to a professor at 10:00 AM?', options: ['Bonjour', 'Salut', 'Bonsoir', 'Bonne nuit'], answer: 'Bonjour', explanation: '“Bonjour” is the standard polite daytime greeting.' },
+        { id: 'fq1_2', difficulty: 'Easy', prompt: 'Complete with être: Nous ___ étudiants à l’université.', options: ['sommes', 'êtes', 'sont', 'avons'], answer: 'sommes', explanation: 'The present-tense conjugation of “être” with “nous” is “sommes”.' },
+        { id: 'fq1_3', difficulty: 'Easy', prompt: 'Complete with avoir: Tu ___ un stylo bleu ?', options: ['as', 'a', 'es', 'avez'], answer: 'as', explanation: 'The present-tense conjugation of “avoir” with “tu” is “as”.' },
+        { id: 'fq1_4', difficulty: 'Easy', prompt: 'How do you write the number 21 in French?', options: ['vingt et un', 'vingt-un', 'trente et un', 'douze'], answer: 'vingt et un', explanation: '21 uses “et” without hyphens in traditional spelling: “vingt et un”.' },
+        { id: 'fq1_5', difficulty: 'Easy', prompt: 'Which subject pronoun replaces “Marie et Paul”?', options: ['ils', 'elles', 'nous', 'vous'], answer: 'ils', explanation: 'A mixed group (feminine + masculine) takes the masculine plural pronoun “ils”.' },
+        { id: 'fq1_6', difficulty: 'Easy', prompt: 'Choose the correct country preposition: J’habite ___ France.', options: ['en', 'au', 'aux', 'à'], answer: 'en', explanation: 'Feminine countries (la France) take “en”.' },
+        { id: 'fq1_7', difficulty: 'Moderate', prompt: 'Choose the correct preposition: Ils habitent ___ États-Unis.', options: ['aux', 'au', 'en', 'à'], answer: 'aux', explanation: 'Plural country names (les États-Unis) require “aux”.' },
+        { id: 'fq1_8', difficulty: 'Moderate', prompt: 'Choose the correct stressed (tonic) pronoun: ___, je parle français.', options: ['Moi', 'Je', 'Mon', 'Me'], answer: 'Moi', explanation: 'The stressed pronoun corresponding to “je” is “moi”.' },
+        { id: 'fq1_9', difficulty: 'Moderate', prompt: 'Which sentence correctly states someone’s age in French?', options: ['J’ai 20 ans.', 'Je suis 20 ans.', 'J’ai 20 années.', 'Je fais 20 ans.'], answer: 'J’ai 20 ans.', explanation: 'French always uses “avoir” (not “être”) to express age.' },
+        { id: 'fq1_10', difficulty: 'Moderate', prompt: 'Choose the correct preposition: Tu habites ___ Canada ou ___ Japon ?', options: ['au / au', 'en / au', 'au / en', 'aux / au'], answer: 'au / au', explanation: 'Both Canada (le Canada) and Japon (le Japon) are masculine singular countries → “au”.' },
+        { id: 'fq1_11', difficulty: 'Moderate', prompt: 'What is the stressed pronoun for “ils”?', options: ['eux', 'lui', 'elles', 'leur'], answer: 'eux', explanation: 'The masculine plural stressed pronoun is “eux”.' },
+        { id: 'fq1_12', difficulty: 'Moderate', prompt: 'Choose the right negative form: Il est français. → ___', options: ['Il n’est pas français.', 'Il ne est pas français.', 'Il est ne pas français.', 'Il pas n’est français.'], answer: 'Il n’est pas français.', explanation: '“ne” contracts to “n’” before a vowel (“est”).' },
+        { id: 'fq1_13', difficulty: 'Difficult', prompt: 'Which exception is masculine even though it ends in “-e”?', options: ['le Mexique', 'la France', 'la Suisse', 'l’Inde'], answer: 'le Mexique', explanation: '“le Mexique” is masculine (au Mexique) despite ending in -e.' },
+        { id: 'fq1_14', difficulty: 'Difficult', prompt: 'In France, what is “la bise”?', options: ['Light cheek kisses among friends/family', 'A formal business handshake', 'A polite bow', 'Waving with both hands'], answer: 'Light cheek kisses among friends/family', explanation: '“la bise” is an informal greeting between friends and family.' },
+        { id: 'fq1_15', difficulty: 'Difficult', prompt: 'Identify the correct sentence with city and country prepositions:', options: ['Elle habite à Tokyo au Japon.', 'Elle habite en Tokyo au Japon.', 'Elle habite à Tokyo en Japon.', 'Elle habite au Tokyo à Japon.'], answer: 'Elle habite à Tokyo au Japon.', explanation: 'Use “à” for cities (Tokyo) and “au” for masculine countries (le Japon).' }
+      ],
+      2: [
+        { id: 'fq2_1', difficulty: 'Easy', prompt: 'Choose the definite article for “école” (school):', options: ['l’', 'le', 'la', 'les'], answer: 'l’', explanation: 'Nouns starting with a vowel use “l’” in the singular.' },
+        { id: 'fq2_2', difficulty: 'Easy', prompt: 'Conjugate “parler” with “nous”:', options: ['parlons', 'parlez', 'parlent', 'parle'], answer: 'parlons', explanation: 'Regular -er verbs end in “-ons” with “nous”.' },
+        { id: 'fq2_3', difficulty: 'Easy', prompt: 'Choose the possessive adjective: C’est ___ (my) père.', options: ['mon', 'ma', 'mes', 'son'], answer: 'mon', explanation: '“père” is masculine singular → “mon”.' },
+        { id: 'fq2_4', difficulty: 'Easy', prompt: 'What does “la sœur” mean in English?', options: ['sister', 'mother', 'aunt', 'daughter'], answer: 'sister', explanation: '“la sœur” means sister.' },
+        { id: 'fq2_5', difficulty: 'Easy', prompt: 'How do you write 100 in French?', options: ['cent', 'mille', 'soixante-dix', 'quatre-vingts'], answer: 'cent', explanation: '100 = cent; 1000 = mille.' },
+        { id: 'fq2_6', difficulty: 'Easy', prompt: 'Choose the indefinite article for “livre” (masc. book):', options: ['un', 'une', 'des', 'le'], answer: 'un', explanation: '“livre” is masculine singular → “un”.' },
+        { id: 'fq2_7', difficulty: 'Moderate', prompt: 'Choose the right possessive: C’est ___ (my) amie Sophie.', options: ['mon', 'ma', 'mes', 'ta'], answer: 'mon', explanation: 'Before a feminine noun starting with a vowel (“amie”), use “mon” instead of “ma”.' },
+        { id: 'fq2_8', difficulty: 'Moderate', prompt: 'How do you write 76 in French words?', options: ['soixante-seize', 'soixante-six', 'quatre-vingt-six', 'septante-six'], answer: 'soixante-seize', explanation: '76 in standard French is 60 + 16 = soixante-seize.' },
+        { id: 'fq2_9', difficulty: 'Moderate', prompt: 'Conjugate “manger” with “nous”:', options: ['mangeons', 'mangons', 'mangez', 'mangent'], answer: 'mangeons', explanation: '-ger verbs keep the “e” before “-ons” to preserve the soft g sound.' },
+        { id: 'fq2_10', difficulty: 'Moderate', prompt: 'Which is the feminine form of “acteur”?', options: ['actrice', 'acteure', 'actrisse', 'acteuze'], answer: 'actrice', explanation: 'The feminine form of “acteur” is “actrice”.' },
+        { id: 'fq2_11', difficulty: 'Moderate', prompt: 'Choose the correct form: Ils adorent ___ (their) voiture.', options: ['leur', 'leurs', 'son', 'ses'], answer: 'leur', explanation: '“voiture” is singular, so use “leur” without -s.' },
+        { id: 'fq2_12', difficulty: 'Moderate', prompt: 'Which sentence correctly states a profession in French?', options: ['Mon oncle est médecin.', 'Mon oncle est un médecin.', 'Mon oncle a médecin.', 'Mon oncle est la médecin.'], answer: 'Mon oncle est médecin.', explanation: 'Omit the indefinite article after “être” with unmodified professions.' },
+        { id: 'fq2_13', difficulty: 'Difficult', prompt: 'How do you write 98 in French words?', options: ['quatre-vingt-dix-huit', 'quatre-vingts-dix-huit', 'soixante-dix-huit', 'nonante-huit'], answer: 'quatre-vingt-dix-huit', explanation: '98 is 4×20+18 with no “s” on “vingt”.' },
+        { id: 'fq2_14', difficulty: 'Difficult', prompt: 'Which of these is a Francophone country in North America?', options: ['Canada (Québec)', 'Spain', 'Brazil', 'Germany'], answer: 'Canada (Québec)', explanation: 'French is an official language of Canada, especially Québec.' },
+        { id: 'fq2_15', difficulty: 'Difficult', prompt: 'Feminine plural of “Mon ami est musicien”:', options: ['Mes amies sont musiciennes.', 'Mes amis sont musiciens.', 'Ma amie est musicienne.', 'Mes amies est musiciennes.'], answer: 'Mes amies sont musiciennes.', explanation: 'Possessive, noun, verb, and profession all agree in feminine plural.' }
+      ],
+      3: [
+        { id: 'fq3_1', difficulty: 'Easy', prompt: 'Which interrogative adjective matches “heure”?', options: ['Quelle', 'Quel', 'Quels', 'Quelles'], answer: 'Quelle', explanation: '“heure” is feminine singular → “Quelle”.' },
+        { id: 'fq3_2', difficulty: 'Easy', prompt: 'What does “Il pleut” mean?', options: ['It is raining', 'It is snowing', 'It is hot', 'It is windy'], answer: 'It is raining', explanation: '“Il pleut” comes from the verb “pleuvoir” (to rain).' },
+        { id: 'fq3_3', difficulty: 'Easy', prompt: 'Which word means “summer” in French?', options: ['l’été', 'l’hiver', 'l’automne', 'le printemps'], answer: 'l’été', explanation: '“l’été” is summer; “l’hiver” is winter.' },
+        { id: 'fq3_4', difficulty: 'Easy', prompt: 'Conjugate “finir” with “nous”:', options: ['finissons', 'finons', 'finissez', 'finissent'], answer: 'finissons', explanation: '2nd-group -ir verbs add “-issons” in the “nous” form.' },
+        { id: 'fq3_5', difficulty: 'Easy', prompt: 'What is “12:00 PM (noon)” in French?', options: ['midi', 'minuit', 'et quart', 'et demie'], answer: 'midi', explanation: '“midi” = noon; “minuit” = midnight.' },
+        { id: 'fq3_6', difficulty: 'Easy', prompt: 'Which day comes after “mercredi”?', options: ['jeudi', 'mardi', 'vendredi', 'lundi'], answer: 'jeudi', explanation: 'mercredi (Wednesday) → jeudi (Thursday).' },
+        { id: 'fq3_7', difficulty: 'Moderate', prompt: 'Convert “Il est quinze heures vingt” to 24-hour format:', options: ['15h20', '05h20', '15h12', '14h20'], answer: '15h20', explanation: 'quinze = 15, vingt = 20 → 15h20.' },
+        { id: 'fq3_8', difficulty: 'Moderate', prompt: 'Choose the right form: ___ saisons préférez-vous ?', options: ['Quelles', 'Quels', 'Quelle', 'Quel'], answer: 'Quelles', explanation: '“saisons” is feminine plural → “Quelles”.' },
+        { id: 'fq3_9', difficulty: 'Moderate', prompt: 'Conjugate “choisir” with “ils”:', options: ['choisissent', 'choisent', 'choisissons', 'choisit'], answer: 'choisissent', explanation: 'Regular -ir verbs take “-issent” with “ils / elles”.' },
+        { id: 'fq3_10', difficulty: 'Moderate', prompt: 'How do you say “half past eight” in French?', options: ['huit heures et demie', 'huit heures et quart', 'huit heures moins le quart', 'neuf heures et demie'], answer: 'huit heures et demie', explanation: '“et demie” means half past (:30).' },
+        { id: 'fq3_11', difficulty: 'Moderate', prompt: 'Which preposition is used before “printemps”?', options: ['au', 'en', 'à', 'dans'], answer: 'au', explanation: 'Say “au printemps”, whereas été/automne/hiver use “en”.' },
+        { id: 'fq3_12', difficulty: 'Moderate', prompt: 'What does “03h45” correspond to in 12-hour French time?', options: ['quatre heures moins le quart', 'trois heures et quart', 'trois heures et demie', 'quatre heures et quart'], answer: 'quatre heures moins le quart', explanation: '3:45 = quarter to four (“moins le quart”).' },
+        { id: 'fq3_13', difficulty: 'Difficult', prompt: 'Why are days and months capitalized differently in French vs. English?', options: ['They are always lowercase in French.', 'They are always uppercase in French.', 'Only months are capitalized.', 'Only days are capitalized.'], answer: 'They are always lowercase in French.', explanation: 'Days and months are written in lowercase in French (e.g., lundi, mars).' },
+        { id: 'fq3_14', difficulty: 'Difficult', prompt: 'France holds the most time zones in the world mainly because of:', options: ['Its overseas territories (DOM-TOM)', 'Its large mainland width', 'Its high mountain ranges', 'EU treaties'], answer: 'Its overseas territories (DOM-TOM)', explanation: 'French overseas territories span the globe, giving France 12 time zones.' },
+        { id: 'fq3_15', difficulty: 'Difficult', prompt: 'Choose the correct sentence using a 2nd-group -ir verb:', options: ['Vous réussissez à l’examen.', 'Vous réussons à l’examen.', 'Vous réussi à l’examen.', 'Vous réussent à l’examen.'], answer: 'Vous réussissez à l’examen.', explanation: '“réussir” with “vous” conjugates as “réussissez”.' }
+      ],
+      4: [
+        { id: 'fq4_1', difficulty: 'Easy', prompt: 'What does “à + le” contract to?', options: ['au', 'à la', 'aux', 'du'], answer: 'au', explanation: '“à + le” always contracts to “au”.' },
+        { id: 'fq4_2', difficulty: 'Easy', prompt: 'Conjugate “aller” with “je”:', options: ['vais', 'vas', 'va', 'allons'], answer: 'vais', explanation: '“aller” with “je” is “vais”.' },
+        { id: 'fq4_3', difficulty: 'Easy', prompt: 'Which preposition means “in front of”?', options: ['devant', 'derrière', 'sous', 'entre'], answer: 'devant', explanation: '“devant” = in front of; “derrière” = behind.' },
+        { id: 'fq4_4', difficulty: 'Easy', prompt: 'Choose the transport preposition: Je vais à l’université ___ pied.', options: ['à', 'en', 'au', 'par'], answer: 'à', explanation: 'Use “à” for walking (à pied) and cycling (à vélo).' },
+        { id: 'fq4_5', difficulty: 'Easy', prompt: 'What does “de + les” contract to?', options: ['des', 'du', 'de la', 'aux'], answer: 'des', explanation: '“de + les” always contracts to “des”.' },
+        { id: 'fq4_6', difficulty: 'Easy', prompt: 'What does “Allez tout droit” mean?', options: ['Go straight ahead', 'Turn left', 'Turn right', 'Stop here'], answer: 'Go straight ahead', explanation: '“tout droit” means straight ahead.' },
+        { id: 'fq4_7', difficulty: 'Moderate', prompt: 'Conjugate “prendre” with “ils”:', options: ['prennent', 'prenent', 'prendent', 'prenez'], answer: 'prennent', explanation: '“prendre” doubles the “n” for “ils / elles”: prennent.' },
+        { id: 'fq4_8', difficulty: 'Moderate', prompt: 'Complete: Nous allons ___ bureau ___ bus.', options: ['au / en', 'à le / en', 'à la / à', 'aux / en'], answer: 'au / en', explanation: '“bureau” is masc. sing. (au) and enclosed vehicles use “en”.' },
+        { id: 'fq4_9', difficulty: 'Moderate', prompt: 'Choose the correct phrase: La pharmacie est ___ la banque.', options: ['près de', 'près à', 'en face', 'dans de'], answer: 'près de', explanation: '“near” is “près de”.' },
+        { id: 'fq4_10', difficulty: 'Moderate', prompt: 'Complete: Ils vont ___ écoles en métro.', options: ['aux', 'au', 'à l’', 'en'], answer: 'aux', explanation: '“écoles” is plural → “aux”.' },
+        { id: 'fq4_11', difficulty: 'Moderate', prompt: 'Which imperative form means “Take the first street” (polite)?', options: ['Prenez la première rue.', 'Vous prenez la première rue.', 'Prends la première rue.', 'Prenons la première rue.'], answer: 'Prenez la première rue.', explanation: 'Polite imperative drops the subject pronoun “vous”.' },
+        { id: 'fq4_12', difficulty: 'Moderate', prompt: 'Choose the correct contraction: Le livre ___ étudiant est sur la table.', options: ['de l’', 'du', 'de la', 'des'], answer: 'de l’', explanation: '“étudiant” begins with a vowel → “de l’”.' },
+        { id: 'fq4_13', difficulty: 'Difficult', prompt: 'Which French city is a major regional capital in the south-east?', options: ['Lyon', 'Madrid', 'Geneva', 'Brussels'], answer: 'Lyon', explanation: 'Lyon is the capital of the Auvergne-Rhône-Alpes region.' },
+        { id: 'fq4_14', difficulty: 'Difficult', prompt: 'Pick the sentence with zero contraction or conjugation errors:', options: ['Il va au restaurant et elle prend le métro.', 'Il vas à le restaurant et elle prend le métro.', 'Il va à le restaurant et elle prennent le métro.', 'Il va au restaurant et elle prends le métro.'], answer: 'Il va au restaurant et elle prend le métro.', explanation: '“il va”, “au restaurant”, and “elle prend” are all correct.' },
+        { id: 'fq4_15', difficulty: 'Difficult', prompt: 'Translate “between the hospital and the station”:', options: ['entre l’hôpital et la gare', 'devant l’hôpital et la gare', 'sous l’hôpital et la gare', 'près de l’hôpital et la gare'], answer: 'entre l’hôpital et la gare', explanation: '“entre” means between.' }
+      ],
+      5: [
+        { id: 'fq5_1', difficulty: 'Easy', prompt: 'What does “se lever” mean?', options: ['to get up', 'to go to bed', 'to rest', 'to wash'], answer: 'to get up', explanation: '“se lever” = to get up; “se coucher” = to go to bed.' },
+        { id: 'fq5_2', difficulty: 'Easy', prompt: 'Choose the right verb: Nous ___ du ski en hiver.', options: ['faisons', 'jouons', 'faites', 'fais'], answer: 'faisons', explanation: '“du ski” pairs with “faire” → “nous faisons”.' },
+        { id: 'fq5_3', difficulty: 'Easy', prompt: 'Conjugate “faire” with “elle”:', options: ['fait', 'fais', 'font', 'faites'], answer: 'fait', explanation: '“faire” with “il / elle” is “fait”.' },
+        { id: 'fq5_4', difficulty: 'Easy', prompt: 'Choose the reflexive pronoun for “je”:', options: ['me', 'te', 'se', 'nous'], answer: 'me', explanation: '“je” pairs with “me” (m’ before a vowel).' },
+        { id: 'fq5_5', difficulty: 'Easy', prompt: 'Which phrase accepts an invitation politely?', options: ['Oui, avec plaisir !', 'Désolé, je ne peux pas.', 'Non, jamais.', 'Peut-être demain.'], answer: 'Oui, avec plaisir !', explanation: '“Avec plaisir !” means “With pleasure!”' },
+        { id: 'fq5_6', difficulty: 'Easy', prompt: 'What does “se reposer” mean?', options: ['to rest', 'to wake up', 'to eat', 'to work'], answer: 'to rest', explanation: '“se reposer” means to rest.' },
+        { id: 'fq5_7', difficulty: 'Moderate', prompt: 'Choose the correct pair: Ma sœur joue ___ piano et mon frère joue ___ tennis.', options: ['du / au', 'au / du', 'de / à', 'de la / à la'], answer: 'du / au', explanation: 'Musical instruments take “jouer de” (du); sports take “jouer à” (au).' },
+        { id: 'fq5_8', difficulty: 'Moderate', prompt: 'Negative of “Je me lève tôt.”:', options: ['Je ne me lève pas tôt.', 'Je me ne lève pas tôt.', 'Je ne lève pas me tôt.', 'Je pas ne me lève tôt.'], answer: 'Je ne me lève pas tôt.', explanation: '“ne” precedes the reflexive pronoun “me” and “pas” follows the verb.' },
+        { id: 'fq5_9', difficulty: 'Moderate', prompt: 'Conjugate “faire” with “vous”:', options: ['faites', 'faisez', 'faisons', 'font'], answer: 'faites', explanation: '“vous faites” is an irregular form—never “faisez”.' },
+        { id: 'fq5_10', difficulty: 'Moderate', prompt: 'Conjugate “se coucher” with “nous”:', options: ['nous couchons', 'se couchons', 'vous couchons', 'me couchons'], answer: 'nous couchons', explanation: 'With “nous”, the reflexive pronoun is also “nous”.' },
+        { id: 'fq5_11', difficulty: 'Moderate', prompt: 'How do you decline an invitation politely?', options: ['Désolé, je ne peux pas venir ce soir.', 'Oui, avec plaisir !', 'Je vais au cinéma.', 'Allons-y !'], answer: 'Désolé, je ne peux pas venir ce soir.', explanation: '“je ne peux pas” = I cannot.' },
+        { id: 'fq5_12', difficulty: 'Moderate', prompt: 'Choose the right negation: Ils jouent au football. → ___', options: ['Ils ne jouent pas au football.', 'Ils ne jouent pas de football.', 'Ils jouent ne pas au football.', 'Ils n’jouent pas au football.'], answer: 'Ils ne jouent pas au football.', explanation: 'Wrap “ne ... pas” around “jouent”.' },
+        { id: 'fq5_13', difficulty: 'Difficult', prompt: 'What happens to “du” after negation in “Nous faisons du vélo”?', options: ['It changes to “de” (pas de vélo).', 'It stays “du”.', 'It becomes “au”.', 'It becomes “des”.'], answer: 'It changes to “de” (pas de vélo).', explanation: 'Partitive articles (du/de la/des) change to “de” after negative “ne...pas”.' },
+        { id: 'fq5_14', difficulty: 'Difficult', prompt: 'In France, discussions about “les tâches domestiques” refer to:', options: ['Sharing household chores fairly', 'Office overtime schedules', 'University exam timetables', 'Public transit fares'], answer: 'Sharing household chores fairly', explanation: '“les tâches domestiques” means household chores.' },
+        { id: 'fq5_15', difficulty: 'Difficult', prompt: 'Identify the completely correct sentence:', options: ['Ils ne se lèvent pas tôt et ils jouent de la guitare.', 'Ils se lèvent ne pas tôt et ils jouent de la guitare.', 'Ils ne se lèvent pas tôt et ils font de la guitare.', 'Ils ne se lèvent pas tôt et ils jouent à la guitare.'], answer: 'Ils ne se lèvent pas tôt et ils jouent de la guitare.', explanation: 'Correct negation placement and “jouer de la” for musical instruments.' }
+      ]
+    };
+
+    /* =========================================================================
+       FRENCH CURRICULUM (MODULES 1–5) — DETAILED NOTES & MULTI-PATTERN QUESTIONS
+       ========================================================================= */
+    const FRENCH_MODULES = [
+      {
+        id: 1,
+        title: 'Bonjour et Bienvenue',
+        subtitle: 'Greetings, introductions, être & avoir, numbers 1–31, subject & stressed pronouns, country prepositions, and body language.',
+        notes: {
+          overview: 'This foundational module teaches you how to greet people formally and informally, introduce yourself (name, age, nationality, city), use the two most essential French verbs (être and avoir), count from 1 to 31, apply country/city prepositions, and understand everyday French body language.',
+          sections: [
+            {
+              heading: '1. Greetings & Self-Introduction',
+              body: 'In French, register matters. Use <strong>tu</strong> (informal) with friends, classmates, and children. Use <strong>vous</strong> (formal/plural) with professors, elders, and strangers.',
+              table: {
+                headers: ['Expression', 'Meaning', 'Usage / Register'],
+                rows: [
+                  ['Bonjour', 'Hello / Good morning', 'Standard polite greeting (daytime)'],
+                  ['Bonsoir', 'Good evening', 'Used after around 6:00 PM'],
+                  ['Salut', 'Hi / Bye', 'Informal only (friends/peers)'],
+                  ['Comment vous appelez-vous ?', 'What is your name?', 'Formal introduction'],
+                  ['Je m’appelle ...', 'My name is ...', 'Standard reply'],
+                  ['Enchanté(e)', 'Nice to meet you', 'Add -e for feminine speaker']
+                ]
+              }
+            },
+            {
+              heading: '2. Essential Verbs: être (to be) & avoir (to have)',
+              body: 'These two irregular verbs form the backbone of French sentences. <strong>être</strong> describes identity, nationality, and professions. <strong>avoir</strong> expresses possession and age.',
+              table: {
+                headers: ['Subject Pronoun', 'être (to be)', 'avoir (to have)', 'Stressed Pronoun'],
+                rows: [
+                  ["je (j')", 'suis', 'ai', 'moi'],
+                  ['tu', 'es', 'as', 'toi'],
+                  ['il / elle / on', 'est', 'a', 'lui / elle / soi'],
+                  ['nous', 'sommes', 'avons', 'nous'],
+                  ['vous', 'êtes', 'avez', 'vous'],
+                  ['ils / elles', 'sont', 'ont', 'eux / elles']
+                ]
+              }
+            },
+            {
+              heading: '3. Country & City Prepositions',
+              body: 'Prepositions before geographical names depend on gender, number, and whether the place is a city or a country.',
+              table: {
+                headers: ['Category', 'Preposition', 'Examples'],
+                rows: [
+                  ['Cities & towns', 'à', 'à Paris, à Chennai, à Tokyo'],
+                  ['Feminine countries (typically end in -e)', 'en', 'en France, en Inde, en Suisse, en Chine'],
+                  ['Masculine countries (no -e ending)', 'au', 'au Canada, au Japon, au Brésil'],
+                  ['Plural countries', 'aux', 'aux États-Unis, aux Antilles']
+                ]
+              }
+            },
+            {
+              heading: '4. Numbers 1 to 31',
+              body: '1: un • 2: deux • 3: trois • 4: quatre • 5: cinq • 6: six • 7: sept • 8: huit • 9: neuf • 10: dix • 11: onze • 12: douze • 13: treize • 14: quatorze • 15: quinze • 16: seize • 17: dix-sept • 18: dix-huit • 19: dix-neuf • 20: vingt • 21: vingt et un • 22–29: vingt-deux ... vingt-neuf • 30: trente • 31: trente et un.'
+            },
+            {
+              heading: '5. Intercultural Note: French Body Language',
+              body: 'Everyday communication in France uses clear non-verbal cues: a light handshake in formal/academic settings, <em>la bise</em> (cheek kisses) among friends and family, maintaining polite eye contact while speaking, and expressive gestures (such as shrugging gently with palms up for "I don’t know").'
+            }
+          ],
+          notesTips: [
+            'Age always uses <strong>avoir</strong>, never être: say <em>J’ai 20 ans</em> (not <s>Je suis 20 ans</s>).',
+            'Exceptions to the country -e rule: <strong>le Mexique</strong> is masculine (<em>au Mexique</em>), and countries starting with a vowel use <strong>en</strong> (<em>en Irak</em>, <em>en Iran</em>).',
+            'Negation wraps around the verb: <strong>ne + verb + pas</strong>. Before a vowel or mute h, <em>ne</em> contracts to <strong>n’</strong> (e.g., <em>Il n’est pas français</em>).'
+          ]
+        },
+        questions: [
+          // --- EASY ---
+          {
+            id: 'f1q1',
+            difficulty: 'Easy',
+            category: 'MCQ',
+            pattern: 'Multiple Choice',
+            type: 'mcq',
+            prompt: 'Saint-Placide est ___ ville tranquille.',
+            options: ['un', 'une', 'des'],
+            answer: 'une',
+            explanation: '“ville” (city) is feminine singular, so it requires the feminine indefinite article “une”.'
+          },
+          {
+            id: 'f1q2',
+            difficulty: 'Easy',
+            category: 'Fill in the Blank',
+            pattern: 'Country Prepositions',
+            type: 'type',
+            prompt: 'Tu habites ___ France ? Oui, j’habite ___ Paris.',
+            hint: 'Type both prepositions separated by a comma (e.g., en, à)',
+            accepted: ['en, à', 'en,à', 'en / à', 'en à', 'en, a'],
+            displayAnswer: 'en, à',
+            explanation: 'Use “en” before feminine countries (la France) and “à” before cities (Paris).'
+          },
+          {
+            id: 'f1q3',
+            difficulty: 'Easy',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (être)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Nous ___ (être) étudiants.',
+            hint: 'Type only the conjugated verb',
+            accepted: ['sommes'],
+            displayAnswer: 'sommes',
+            explanation: 'The present tense conjugation of “être” with “nous” is “sommes”.'
+          },
+          {
+            id: 'f1q4',
+            difficulty: 'Easy',
+            category: 'Translation',
+            pattern: 'Translation (FR → EN)',
+            type: 'type',
+            prompt: 'Translate into English: Avez-vous un livre français ?',
+            hint: 'Type the English sentence',
+            accepted: ['do you have a french book?', 'do you have a french book'],
+            displayAnswer: 'Do you have a French book?',
+            explanation: '“Avez-vous” is the formal inverted question form meaning “Do you have”.'
+          },
+          {
+            id: 'f1q5',
+            difficulty: 'Easy',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR)',
+            type: 'type',
+            prompt: 'Translate into French: I live in India.',
+            hint: 'Type the French sentence',
+            accepted: ["j'habite en inde", "j'habite en inde."],
+            displayAnswer: "J'habite en Inde.",
+            explanation: '“Inde” is feminine and starts with a vowel, so it takes “en Inde”.'
+          },
+          {
+            id: 'f1q6',
+            difficulty: 'Easy',
+            category: 'Sentence Typing',
+            pattern: 'Numbers (1–31)',
+            type: 'type',
+            prompt: 'Write the number 26 in French words:',
+            hint: 'Include hyphen if needed',
+            accepted: ['vingt-six', 'vingt six'],
+            displayAnswer: 'vingt-six',
+            explanation: 'Numbers 22–29 combine “vingt” with a hyphen and the unit digit.'
+          },
+          {
+            id: 'f1q7',
+            difficulty: 'Easy',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “Hello! My name is [your name]. I am a student.”',
+            sampleAnswer: "Bonjour ! Je m'appelle Aarav. Je suis étudiant.",
+            phoneticHint: 'bohn-zhoor | zhuh mah-pehl | zhuh swee zay-too-dyahn',
+            keywords: ['bonjour', 'appelle', 'suis', 'étudiant'],
+            explanation: 'Remember to omit the indefinite article “un/une” before a profession or status after “être”.'
+          },
+          // --- MODERATE ---
+          {
+            id: 'f1q8',
+            difficulty: 'Moderate',
+            category: 'Fill in the Blank',
+            pattern: 'Country Prepositions (Plural / Masc.)',
+            type: 'type',
+            prompt: 'Tu habites ___ États-Unis ? Non, j’habite ___ Japon.',
+            hint: 'Type both prepositions separated by a comma',
+            accepted: ['aux, au', 'aux,au', 'aux / au', 'aux au'],
+            displayAnswer: 'aux, au',
+            explanation: 'Plural countries (les États-Unis) take “aux”; masculine countries (le Japon) take “au”.'
+          },
+          {
+            id: 'f1q9',
+            difficulty: 'Moderate',
+            category: 'Error Correction',
+            pattern: 'Error Correction',
+            type: 'type',
+            prompt: 'Correct the mistake and rewrite the full sentence: Bonjour ! Je suis 15 ans.',
+            hint: 'Rewrite the full corrected sentence',
+            accepted: ["bonjour ! j'ai 15 ans", "bonjour! j'ai 15 ans", "j'ai 15 ans", "bonjour ! j'ai quinze ans", "j'ai quinze ans"],
+            displayAnswer: "Bonjour ! J'ai 15 ans.",
+            explanation: 'French expresses age with “avoir” (to have), never “être”.'
+          },
+          {
+            id: 'f1q10',
+            difficulty: 'Moderate',
+            category: 'Transformation',
+            pattern: 'Negative Transformation',
+            type: 'type',
+            prompt: 'Rewrite in the negative form: Le père est docteur.',
+            hint: 'Use ne / n’ ... pas',
+            accepted: ["le père n'est pas docteur", "le pere n'est pas docteur"],
+            displayAnswer: "Le père n'est pas docteur.",
+            explanation: '“ne” becomes “n’” before the vowel in “est” → “n’est pas”.'
+          },
+          {
+            id: 'f1q11',
+            difficulty: 'Moderate',
+            category: 'Sentence Typing',
+            pattern: 'Stressed (Tonic) Pronouns',
+            type: 'type',
+            prompt: 'Rewrite using the correct tonic pronoun at the start: ___ , je parle français et ___ , ils parlent anglais.',
+            hint: 'Type both tonic pronouns separated by a comma',
+            accepted: ['moi, eux', 'moi,eux', 'moi / eux', 'moi eux'],
+            displayAnswer: 'moi, eux',
+            explanation: 'The tonic pronoun for “je” is “moi”, and for “ils” is “eux”.'
+          },
+          {
+            id: 'f1q12',
+            difficulty: 'Moderate',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR)',
+            type: 'type',
+            prompt: 'Translate into French: We have three books and two pens.',
+            hint: 'Type the complete French sentence',
+            accepted: ['nous avons trois livres et deux stylos', 'on a trois livres et deux stylos'],
+            displayAnswer: 'Nous avons trois livres et deux stylos.',
+            explanation: '“Nous avons” = We have; “trois livres” = three books; “deux stylos” = two pens.'
+          },
+          {
+            id: 'f1q13',
+            difficulty: 'Moderate',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “Good evening! I live in Chennai and I am twenty years old.”',
+            sampleAnswer: "Bonsoir ! J'habite à Chennai et j'ai vingt ans.",
+            phoneticHint: 'bohn-swahr | zhah-beet ah chen-nye | eh zhay vahn tahn',
+            keywords: ['bonsoir', 'habite', 'chennai', 'vingt', 'ans'],
+            explanation: 'Use “bonsoir” in the evening, “à” before cities, and “j’ai ... ans” for age.'
+          },
+          // --- DIFFICULT ---
+          {
+            id: 'f1q14',
+            difficulty: 'Difficult',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR — Compound)',
+            type: 'type',
+            prompt: 'Translate into French: Patrick is a professor. He works in Spain.',
+            hint: 'Type both sentences in French',
+            accepted: ['patrick est professeur. il travaille en espagne', 'patrick est un professeur. il travaille en espagne', 'patrick est professeur il travaille en espagne'],
+            displayAnswer: 'Patrick est professeur. Il travaille en Espagne.',
+            explanation: 'Omit the article after “être” with professions, and use “en” for feminine country “Espagne”.'
+          },
+          {
+            id: 'f1q15',
+            difficulty: 'Difficult',
+            category: 'Sentence Typing',
+            pattern: 'Sentence Formation',
+            type: 'type',
+            prompt: 'Translate into French: They do not live in Canada; they live in Italy.',
+            hint: 'Use negation (ne ... pas) and country prepositions',
+            accepted: ["ils n'habitent pas au canada ; ils habitent en italie", "ils n'habitent pas au canada, ils habitent en italie", "ils n'habitent pas au canada. ils habitent en italie", "elles n'habitent pas au canada, elles habitent en italie", "elles n'habitent pas au canada. elles habitent en italie"],
+            displayAnswer: "Ils n'habitent pas au Canada, ils habitent en Italie.",
+            explanation: '“Canada” is masculine (au Canada), “Italie” is feminine/vowel (en Italie), and “ne” contracts before “habitent”.'
+          },
+          {
+            id: 'f1q16',
+            difficulty: 'Difficult',
+            category: 'Error Correction',
+            pattern: 'Error Correction (Multiple Errors)',
+            type: 'type',
+            prompt: 'Fix ALL mistakes and rewrite: Ils sont pas français, ils habitons en Japon.',
+            hint: 'Fix negation, verb conjugation, and preposition',
+            accepted: ["ils ne sont pas français, ils habitent au japon", "ils ne sont pas francais, ils habitent au japon", "ils ne sont pas français. ils habitent au japon"],
+            displayAnswer: 'Ils ne sont pas français, ils habitent au Japon.',
+            explanation: 'Add “ne” for formal negation, conjugate “habiter” for “ils” → “habitent”, and use “au” for masculine “Japon”.'
+          },
+          {
+            id: 'f1q17',
+            difficulty: 'Difficult',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Introduce yourself in 3 sentences: name, age, and where you live vs. where you are from.',
+            sampleAnswer: "Bonjour, je m'appelle Priya. J'ai dix-neuf ans et j'habite à Chennai en Inde.",
+            phoneticHint: 'bohn-zhoor zhuh mah-pehl | zhay deez-nuhv ahn | zhah-beet ah ... ahn ahnd',
+            keywords: ['bonjour', 'appelle', 'ans', 'habite', 'inde'],
+            explanation: 'Combine formal/polite greeting, avoir + age, and city (à) + country (en) prepositions smoothly.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "C'est qui ?",
+        subtitle: 'Presenting someone, family vocabulary, definite/indefinite articles, -er verbs, numbers up to 1000, possessive adjectives, professions, and the Francophone world.',
+        notes: {
+          overview: 'Module 2 equips you to introduce other people, talk about your family and professions, conjugate regular first-group (-er) verbs, use definite/indefinite articles and possessive adjectives accurately, and count up to 1000.',
+          sections: [
+            {
+              heading: '1. Definite & Indefinite Articles',
+              body: 'Every French noun has a grammatical gender (masculine or feminine). Always memorize nouns with their article.',
+              table: {
+                headers: ['Type', 'Masculine Sing.', 'Feminine Sing.', 'Vowel / Mute h', 'Plural'],
+                rows: [
+                  ['Definite (the)', 'le', 'la', "l'", 'les'],
+                  ['Indefinite (a / some)', 'un', 'une', 'un / une', 'des']
+                ]
+              }
+            },
+            {
+              heading: '2. First-Group Regular -ER Verbs',
+              body: 'Drop the <strong>-er</strong> ending from the infinitive (e.g., <em>parler, habiter, aimer, travailler</em>) and add the present-tense endings below:',
+              table: {
+                headers: ['Pronoun', 'Ending', 'Example (parler)'],
+                rows: [
+                  ['je', '-e', 'je parle'],
+                  ['tu', '-es', 'tu parles'],
+                  ['il / elle / on', '-e', 'il parle'],
+                  ['nous', '-ons', 'nous parlons'],
+                  ['vous', '-ez', 'vous parlez'],
+                  ['ils / elles', '-ent', 'ils parlent']
+                ]
+              }
+            },
+            {
+              heading: '3. Possessive Adjectives (mon, ton, son...)',
+              body: 'Possessive adjectives agree in gender and number with the <strong>noun owned</strong> (not the owner).',
+              table: {
+                headers: ['Owner', 'Masc. Sing.', 'Fem. Sing.*', 'Plural'],
+                rows: [
+                  ['je (my)', 'mon', 'ma', 'mes'],
+                  ['tu (your, inf.)', 'ton', 'ta', 'tes'],
+                  ['il / elle (his/her)', 'son', 'sa', 'ses'],
+                  ['nous (our)', 'notre', 'notre', 'nos'],
+                  ['vous (your, form.)', 'votre', 'votre', 'vos'],
+                  ['ils / elles (their)', 'leur', 'leur', 'leurs']
+                ]
+              }
+            },
+            {
+              heading: '4. Numbers up to 1000',
+              body: '30: trente • 40: quarante • 50: cinquante • 60: soixante • 70: soixante-dix (60+10) • 76: soixante-seize • 80: quatre-vingts (4×20) • 90: quatre-vingt-dix • 98: quatre-vingt-dix-huit • 100: cent • 200: deux cents • 1000: mille.'
+            },
+            {
+              heading: '5. Family, Professions & the Francophone World',
+              body: '<strong>Family:</strong> le père (father), la mère (mother), le frère (brother), la sœur (sister), l’oncle (uncle), la tante (aunt). <strong>Professions:</strong> un étudiant / une étudiante (student), un médecin (doctor), un ingénieur (engineer), un avocat (lawyer), un acteur / une actrice (actor). French is spoken across 5 continents in the <em>Francophonie</em>, including Canada (Québec), Belgium, Switzerland, Senegal, and Morocco.'
+            }
+          ],
+          notesTips: [
+            '<strong>Vowel Rule:</strong> Before a feminine singular noun beginning with a vowel or mute h, use <strong>mon, ton, son</strong> instead of ma/ta/sa (e.g., <em>mon amie</em>, not <s>ma amie</s>).',
+            '<strong>-ger Verbs:</strong> Keep the extra <strong>e</strong> in the <em>nous</em> form to preserve the soft g sound: <em>nous mangeons, nous nageons</em>.'
+          ]
+        },
+        questions: [
+          // --- EASY ---
+          {
+            id: 'f2q1',
+            difficulty: 'Easy',
+            category: 'MCQ',
+            pattern: 'Possessive Adjective',
+            type: 'mcq',
+            prompt: "C'est ___ (my) amie Marie.",
+            options: ['mon', 'ma', 'mes'],
+            answer: 'mon',
+            explanation: '“amie” starts with a vowel, so French uses “mon” instead of “ma” for smoother pronunciation.'
+          },
+          {
+            id: 'f2q2',
+            difficulty: 'Easy',
+            category: 'Fill in the Blank',
+            pattern: 'Possessive Adjective',
+            type: 'type',
+            prompt: 'Elles adorent ___ (their) voiture.',
+            hint: 'Type the possessive adjective',
+            accepted: ['leur'],
+            displayAnswer: 'leur',
+            explanation: '“voiture” is singular, so “their” is “leur” (without -s).'
+          },
+          {
+            id: 'f2q3',
+            difficulty: 'Easy',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (-er)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Tu ___ (parler) très bien français.',
+            hint: 'Type only the conjugated verb',
+            accepted: ['parles'],
+            displayAnswer: 'parles',
+            explanation: 'First-group -er verbs add “-es” for the subject “tu”.'
+          },
+          {
+            id: 'f2q4',
+            difficulty: 'Easy',
+            category: 'Sentence Typing',
+            pattern: 'Numbers (up to 1000)',
+            type: 'type',
+            prompt: 'Write 76 in French words:',
+            hint: '60 + 16',
+            accepted: ['soixante-seize', 'soixante seize'],
+            displayAnswer: 'soixante-seize',
+            explanation: 'In French, 76 is constructed as sixty-sixteen: soixante-seize.'
+          },
+          {
+            id: 'f2q5',
+            difficulty: 'Easy',
+            category: 'Translation',
+            pattern: 'Translation (FR → EN)',
+            type: 'type',
+            prompt: 'Translate into English: Mon frère travaille à Lyon.',
+            hint: 'Type the English sentence',
+            accepted: ['my brother works in lyon', 'my brother is working in lyon'],
+            displayAnswer: 'My brother works in Lyon.',
+            explanation: '“Mon frère” = My brother; “travaille” = works; “à Lyon” = in Lyon.'
+          },
+          {
+            id: 'f2q6',
+            difficulty: 'Easy',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “My mother is a doctor and my father is an engineer.”',
+            sampleAnswer: 'Ma mère est médecin et mon père est ingénieur.',
+            phoneticHint: 'mah mehr eh mayd-sahn eh mohn pehr eh ahn-zhay-nyuhr',
+            keywords: ['mère', 'médecin', 'père', 'ingénieur'],
+            explanation: 'Omit the indefinite article before professions when using the verb “être”.'
+          },
+          // --- MODERATE ---
+          {
+            id: 'f2q7',
+            difficulty: 'Moderate',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (-ger)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Nous ___ (manger) des crêpes.',
+            hint: 'Watch the spelling change for -ger verbs',
+            accepted: ['mangeons'],
+            displayAnswer: 'mangeons',
+            explanation: 'Verbs ending in -ger keep the “e” before “-ons” in the nous form.'
+          },
+          {
+            id: 'f2q8',
+            difficulty: 'Moderate',
+            category: 'Error Correction',
+            pattern: 'Error Correction',
+            type: 'type',
+            prompt: 'Correct the mistake and rewrite: Ma oncle est grande.',
+            hint: 'Rewrite the full corrected sentence',
+            accepted: ['mon oncle est grand', 'mon oncle est grand.'],
+            displayAnswer: 'Mon oncle est grand.',
+            explanation: '“oncle” is masculine singular, so it requires “Mon” and the masculine adjective “grand”.'
+          },
+          {
+            id: 'f2q9',
+            difficulty: 'Moderate',
+            category: 'Transformation',
+            pattern: 'Plural Transformation',
+            type: 'type',
+            prompt: 'Write the plural form: La fleur est rouge.',
+            hint: 'Rewrite the full sentence in plural',
+            accepted: ['les fleurs sont rouges'],
+            displayAnswer: 'Les fleurs sont rouges.',
+            explanation: 'Article, noun, verb, and adjective all agree in plural.'
+          },
+          {
+            id: 'f2q10',
+            difficulty: 'Moderate',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR)',
+            type: 'type',
+            prompt: 'Translate into French: She is a good actress.',
+            hint: 'Type the French sentence',
+            accepted: ['elle est une bonne actrice', "c'est une bonne actrice"],
+            displayAnswer: 'Elle est une bonne actrice.',
+            explanation: 'The feminine singular form of “bon” is “bonne”, placed before “actrice”.'
+          },
+          {
+            id: 'f2q11',
+            difficulty: 'Moderate',
+            category: 'Sentence Typing',
+            pattern: 'Numbers (up to 1000)',
+            type: 'type',
+            prompt: 'Write 98 in French words:',
+            hint: '(4 × 20) + 18',
+            accepted: ['quatre-vingt-dix-huit', 'quatre vingt dix huit'],
+            displayAnswer: 'quatre-vingt-dix-huit',
+            explanation: '98 is literally “four-twenty-ten-eight”: quatre-vingt-dix-huit (no “s” on vingt).'
+          },
+          {
+            id: 'f2q12',
+            difficulty: 'Moderate',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “This is my sister. She is twenty-five years old and she loves music.”',
+            sampleAnswer: "C'est ma sœur. Elle a vingt-cinq ans et elle aime la musique.",
+            phoneticHint: 'say mah suhr | ehl ah vahn-sahnk ahn eh ehl ehm lah moo-zeek',
+            keywords: ['sœur', 'vingt-cinq', 'ans', 'aime', 'musique'],
+            explanation: 'Notice how “aimer” takes the definite article “la” with general likes (la musique).'
+          },
+          // --- DIFFICULT ---
+          {
+            id: 'f2q13',
+            difficulty: 'Difficult',
+            category: 'Transformation',
+            pattern: 'Feminine Plural Transformation',
+            type: 'type',
+            prompt: 'Rewrite in the feminine plural form: Mon ami est musicien et beau.',
+            hint: 'Change possessive, noun, verb, and both adjectives',
+            accepted: ['mes amies sont musiciennes et belles'],
+            displayAnswer: 'Mes amies sont musiciennes et belles.',
+            explanation: 'mon ami → mes amies; est → sont; musicien → musiciennes; beau → belles.'
+          },
+          {
+            id: 'f2q14',
+            difficulty: 'Difficult',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR — Compound)',
+            type: 'type',
+            prompt: 'Translate into French: Our uncle has a black car and we like his house.',
+            hint: 'Type the complete French sentence',
+            accepted: ['notre oncle a une voiture noire et nous aimons sa maison', 'notre oncle a une voiture noire et on aime sa maison'],
+            displayAnswer: 'Notre oncle a une voiture noire et nous aimons sa maison.',
+            explanation: '“voiture” is feminine (noire); “maison” is feminine so “his house” is “sa maison”.'
+          },
+          {
+            id: 'f2q15',
+            difficulty: 'Difficult',
+            category: 'Error Correction',
+            pattern: 'Error Correction (Multiple Errors)',
+            type: 'type',
+            prompt: 'Fix ALL mistakes and rewrite: Mes parents habite au France et leur fille est un avocate.',
+            hint: 'Fix verb agreement, country preposition, and article',
+            accepted: ['mes parents habitent en france et leur fille est avocate', 'mes parents habitent en france et leur fille est une avocate'],
+            displayAnswer: 'Mes parents habitent en France et leur fille est avocate.',
+            explanation: '“parents” is plural (habitent), “France” is feminine (en France), and “avocate” takes no article after être.'
+          },
+          {
+            id: 'f2q16',
+            difficulty: 'Difficult',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Introduce a family member in 3 sentences: name, profession, and languages they speak.',
+            sampleAnswer: "Voici mon frère Rohan. Il est ingénieur et il parle anglais et français.",
+            phoneticHint: 'vwah-see mohn frehr | eel eh ahn-zhay-nyuhr | eel pahrl ahn-gleh eh frahn-seh',
+            keywords: ['voici', 'parle', 'français'],
+            explanation: 'Great practice combining “voici”, professions without articles, and regular -er verb conjugation.'
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Une histoire de temps',
+        subtitle: 'Weather, seasons, months, days of the week, dates, time of day, telling time, interrogative adjective quel, and 2nd-group -ir verbs.',
+        notes: {
+          overview: 'Learn how to describe the weather and seasons, state the date and schedule, tell time accurately in 12-hour and 24-hour formats, ask questions with “quel”, and conjugate regular 2nd-group (-ir) verbs.',
+          sections: [
+            {
+              heading: '1. Weather, Seasons & Calendar',
+              body: '<strong>Seasons:</strong> le printemps (spring), l’été (summer), l’automne (autumn), l’hiver (winter). <strong>Weather:</strong> Il fait chaud (It is hot), Il fait froid (It is cold), Il fait beau (It is nice), Il pleut (It is raining), Il neige (It is snowing). <strong>Days:</strong> lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche. <strong>Time of day:</strong> le matin, l’après-midi, le soir, la nuit.'
+            },
+            {
+              heading: '2. Telling Time (L’heure)',
+              body: 'Use <em>Il est + number + heure(s)</em>. Key phrases: <strong>et quart</strong> (:15), <strong>et demie</strong> (:30), <strong>moins le quart</strong> (:45 / quarter to), <strong>midi</strong> (12:00 PM), <strong>minuit</strong> (12:00 AM). Official schedules use the 24-hour clock (e.g., <em>quinze heures vingt</em> = 15h20).'
+            },
+            {
+              heading: '3. Interrogative Adjective: quel (which / what)',
+              body: '“quel” must agree in gender and number with the noun it modifies.',
+              table: {
+                headers: ['Gender / Number', 'Form', 'Example'],
+                rows: [
+                  ['Masc. Singular', 'quel', 'Quel jour sommes-nous ?'],
+                  ['Fem. Singular', 'quelle', 'Quelle heure est-il ?'],
+                  ['Masc. Plural', 'quels', 'Quels cours aimes-tu ?'],
+                  ['Fem. Plural', 'quelles', 'Quelles saisons préfères-tu ?']
+                ]
+              }
+            },
+            {
+              heading: '4. Second-Group Regular -IR Verbs (finir, choisir)',
+              body: 'Drop <strong>-ir</strong> and add the endings below. Note the characteristic <strong>-iss-</strong> infix in all plural forms.',
+              table: {
+                headers: ['Pronoun', 'Ending', 'Example (finir)'],
+                rows: [
+                  ['je / tu', '-is / -is', 'je finis / tu finis'],
+                  ['il / elle / on', '-it', 'il finit'],
+                  ['nous', '-issons', 'nous finissons'],
+                  ['vous', '-issez', 'vous finissez'],
+                  ['ils / elles', '-issent', 'ils finissent']
+                ]
+              }
+            }
+          ],
+          notesTips: [
+            'Days of the week and months are always written in <strong>lowercase</strong> in French (<em>lundi, janvier</em>).',
+            'When asking the time, always use feminine <strong>Quelle</strong> because <em>heure</em> is feminine: <em>Quelle heure est-il ?</em>'
+          ]
+        },
+        questions: [
+          // --- EASY ---
+          {
+            id: 'f3q1',
+            difficulty: 'Easy',
+            category: 'MCQ',
+            pattern: 'Interrogative Adjective (quel)',
+            type: 'mcq',
+            prompt: '___ heure est-il, s’il vous plaît ?',
+            options: ['Quel', 'Quelle', 'Quels', 'Quelles'],
+            answer: 'Quelle',
+            explanation: '“heure” is feminine singular, so “Quelle” is required.'
+          },
+          {
+            id: 'f3q2',
+            difficulty: 'Easy',
+            category: 'Sentence Typing',
+            pattern: 'Time Conversion (Words → Figures)',
+            type: 'type',
+            prompt: 'Convert into 24-hour figures (e.g., 14h10): Il est quinze heures vingt.',
+            hint: 'Format: 15h20',
+            accepted: ['15h20', '15:20', '15 h 20'],
+            displayAnswer: '15h20',
+            explanation: '“quinze” = 15 and “vingt” = 20 → 15h20 (3:20 PM).'
+          },
+          {
+            id: 'f3q3',
+            difficulty: 'Easy',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (-ir)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Nous ___ (finir) nos devoirs.',
+            hint: 'Remember the -iss- infix for plural -ir verbs',
+            accepted: ['finissons'],
+            displayAnswer: 'finissons',
+            explanation: 'Regular 2nd-group -ir verbs take “-issons” with “nous”.'
+          },
+          {
+            id: 'f3q4',
+            difficulty: 'Easy',
+            category: 'Fill in the Blank',
+            pattern: 'Verb Conjugation (-ir)',
+            type: 'type',
+            prompt: 'Vous ___ (choisir) un livre français.',
+            hint: 'Type the conjugated verb',
+            accepted: ['choisissez'],
+            displayAnswer: 'choisissez',
+            explanation: '“choisir” with “vous” is “choisissez”.'
+          },
+          {
+            id: 'f3q5',
+            difficulty: 'Easy',
+            category: 'Translation',
+            pattern: 'Translation (FR → EN)',
+            type: 'type',
+            prompt: 'Translate into English: En hiver, il fait très froid.',
+            hint: 'Type the English sentence',
+            accepted: ['in winter, it is very cold', 'in winter it is very cold'],
+            displayAnswer: 'In winter, it is very cold.',
+            explanation: '“En hiver” = In winter; “il fait très froid” = it is very cold.'
+          },
+          {
+            id: 'f3q6',
+            difficulty: 'Easy',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “It is 8:30 in the morning.”',
+            sampleAnswer: 'Il est huit heures et demie du matin.',
+            phoneticHint: 'eel eh weet uhr eh duh-mee doo mah-tahn',
+            keywords: ['huit', 'heures', 'demie', 'matin'],
+            explanation: '“et demie” means half past (:30).'
+          },
+          // --- MODERATE ---
+          {
+            id: 'f3q7',
+            difficulty: 'Moderate',
+            category: 'Sentence Typing',
+            pattern: 'Time Conversion (Figures → Words)',
+            type: 'type',
+            prompt: 'Write the time in French words (12-hour format): 03h45',
+            hint: 'Use “moins le quart”',
+            accepted: ['il est quatre heures moins le quart', 'quatre heures moins le quart', 'il est trois heures quarante-cinq', 'trois heures quarante-cinq'],
+            displayAnswer: 'Il est quatre heures moins le quart.',
+            explanation: '3:45 is “quarter to four”: quatre heures moins le quart (or 24h: trois heures quarante-cinq).'
+          },
+          {
+            id: 'f3q8',
+            difficulty: 'Moderate',
+            category: 'MCQ',
+            pattern: 'Interrogative Adjective (quel)',
+            type: 'mcq',
+            prompt: '___ saisons préférez-vous ?',
+            options: ['Quel', 'Quelle', 'Quels', 'Quelles'],
+            answer: 'Quelles',
+            explanation: '“saisons” is feminine plural, so it requires “Quelles”.'
+          },
+          {
+            id: 'f3q9',
+            difficulty: 'Moderate',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR)',
+            type: 'type',
+            prompt: 'Translate into French: Today is Monday and it is raining.',
+            hint: 'Use “Aujourd’hui, c’est ...” and weather expression',
+            accepted: ["aujourd'hui c'est lundi et il pleut", "aujourd'hui, c'est lundi et il pleut", "aujourd'hui nous sommes lundi et il pleut"],
+            displayAnswer: "Aujourd'hui, c'est lundi et il pleut.",
+            explanation: 'Days of the week are lowercase in French; “it is raining” is “il pleut”.'
+          },
+          {
+            id: 'f3q10',
+            difficulty: 'Moderate',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (-ir)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Les étudiants ___ (réussir) à l’examen.',
+            hint: 'Subject = ils (plural -ir verb)',
+            accepted: ['réussissent', 'reussissent'],
+            displayAnswer: 'réussissent',
+            explanation: 'Plural 3rd-person form of regular -ir verbs ends in “-issent”.'
+          },
+          {
+            id: 'f3q11',
+            difficulty: 'Moderate',
+            category: 'Error Correction',
+            pattern: 'Error Correction',
+            type: 'type',
+            prompt: 'Correct the mistake and rewrite: Quel est la date aujourd’hui ? Nous finons à midi.',
+            hint: 'Fix “Quel” and the verb “finir”',
+            accepted: ["quelle est la date aujourd'hui ? nous finissons à midi", "quelle est la date aujourd'hui? nous finissons à midi", "quelle est la date aujourd'hui ? nous finissons a midi"],
+            displayAnswer: "Quelle est la date aujourd'hui ? Nous finissons à midi.",
+            explanation: '“date” is feminine (Quelle) and “finir” with “nous” is “finissons”.'
+          },
+          {
+            id: 'f3q12',
+            difficulty: 'Moderate',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “In summer it is hot, and in winter it snows.”',
+            sampleAnswer: 'En été, il fait chaud, et en hiver, il neige.',
+            phoneticHint: 'ahn nay-tay eel feh shoh | eh ahn nee-vehr eel nehzh',
+            keywords: ['été', 'chaud', 'hiver', 'neige'],
+            explanation: 'Use “en” before été, automne, and hiver (and “au” before printemps).'
+          },
+          // --- DIFFICULT ---
+          {
+            id: 'f3q13',
+            difficulty: 'Difficult',
+            category: 'Sentence Typing',
+            pattern: 'Sentence Formation',
+            type: 'type',
+            prompt: 'Translate into French: On Friday, the class starts at nine fifteen in the morning.',
+            hint: 'Use “Le vendredi ...” and “et quart”',
+            accepted: ['le vendredi, le cours commence à neuf heures et quart du matin', 'le vendredi le cours commence à neuf heures et quart du matin', 'vendredi, le cours commence à neuf heures et quart du matin'],
+            displayAnswer: 'Le vendredi, le cours commence à neuf heures et quart du matin.',
+            explanation: 'Use “le + day” for recurring schedules and “et quart du matin” for :15 AM.'
+          },
+          {
+            id: 'f3q14',
+            difficulty: 'Difficult',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR — Compound)',
+            type: 'type',
+            prompt: 'Translate into French: Which seasons do you prefer? I prefer spring because the weather is nice.',
+            hint: 'Use Quelles saisons / au printemps / il fait beau',
+            accepted: ['quelles saisons préférez-vous ? je préfère le printemps parce qu’il fait beau', "quelles saisons préférez-vous ? je préfère le printemps parce qu'il fait beau", "quelles saisons préfères-tu ? je préfère le printemps parce qu'il fait beau"],
+            displayAnswer: "Quelles saisons préférez-vous ? Je préfère le printemps parce qu'il fait beau.",
+            explanation: '“saisons” is feminine plural (Quelles); “because” before a vowel is “parce qu’”.'
+          },
+          {
+            id: 'f3q15',
+            difficulty: 'Difficult',
+            category: 'Transformation',
+            pattern: 'Negative Transformation',
+            type: 'type',
+            prompt: 'Rewrite in the negative form: Ils choisissent leurs cours le lundi matin.',
+            hint: 'Wrap ne ... pas around the conjugated verb',
+            accepted: ['ils ne choisissent pas leurs cours le lundi matin'],
+            displayAnswer: 'Ils ne choisissent pas leurs cours le lundi matin.',
+            explanation: 'Place “ne” directly before “choisissent” and “pas” directly after it.'
+          },
+          {
+            id: 'f3q16',
+            difficulty: 'Difficult',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Describe your day’s weather and class finish time aloud in 2 sentences.',
+            sampleAnswer: "Aujourd'hui il fait beau. Je finis mes cours à seize heures et demie.",
+            phoneticHint: 'oh-zhoor-dwee eel feh boh | zhuh fee-nee meh koor ah sehz uhr eh duh-mee',
+            keywords: ['aujourd', 'fini', 'cours', 'heures'],
+            explanation: 'Combine a weather phrase with a 2nd-group -ir verb and a time expression.'
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: 'Ça se trouve où ?',
+        subtitle: 'Places in town, imperative present, aller & prendre, prepositions of place, contracted articles, and modes of transport.',
+        notes: {
+          overview: 'This module helps you describe your neighborhood, ask for and give directions using the imperative, conjugate the essential verbs aller and prendre, use prepositions of place, and master contracted articles.',
+          sections: [
+            {
+              heading: '1. Contracted Articles (à / de + Definite Article)',
+              body: 'In French, <strong>à + le</strong>, <strong>à + les</strong>, <strong>de + le</strong>, and <strong>de + les</strong> must always contract.',
+              table: {
+                headers: ['Definite Article', 'With à (to / at)', 'With de (of / from)'],
+                rows: [
+                  ['le (masc. sing.)', 'au', 'du'],
+                  ['la (fem. sing.)', 'à la', 'de la'],
+                  ["l' (vowel)", "à l'", "de l'"],
+                  ['les (plural)', 'aux', 'des']
+                ]
+              }
+            },
+            {
+              heading: '2. Key Verbs: aller (to go) & prendre (to take)',
+              table: {
+                headers: ['Pronoun', 'aller', 'prendre'],
+                rows: [
+                  ['je', 'vais', 'prends'],
+                  ['tu', 'vas', 'prends'],
+                  ['il / elle', 'va', 'prend'],
+                  ['nous', 'allons', 'prenons'],
+                  ['vous', 'allez', 'prenez'],
+                  ['ils / elles', 'vont', 'prennent']
+                ]
+              }
+            },
+            {
+              heading: '3. Prepositions of Place, Directions & Transport',
+              body: '<strong>Prepositions:</strong> dans (in), sur (on), sous (under), devant (in front of), derrière (behind), entre (between), près de (near), à gauche de (to the left of), à droite de (to the right of). <strong>Imperative Directions:</strong> Allez tout droit (Go straight), Tournez à gauche (Turn left), Prenez la première rue (Take the first street). <strong>Transport:</strong> en bus, en train, en métro, en voiture, <em>à pied</em> (on foot), <em>à vélo</em> (by bicycle).'
+            }
+          ],
+          notesTips: [
+            'Never write <s>à le</s> or <s>de le</s> — always contract them to <strong>au</strong> and <strong>du</strong>.',
+            'Use <strong>en</strong> for enclosed vehicles (<em>en voiture, en métro</em>) and <strong>à</strong> for open transport or walking (<em>à vélo, à pied</em>).'
+          ]
+        },
+        questions: [
+          // --- EASY ---
+          {
+            id: 'f4q1',
+            difficulty: 'Easy',
+            category: 'MCQ',
+            pattern: 'Contracted Article',
+            type: 'mcq',
+            prompt: 'Nous allons ___ bureau en voiture.',
+            options: ['à', 'au', 'à la', 'aux'],
+            answer: 'au',
+            explanation: '“bureau” is masculine singular (le bureau). “à + le” always contracts to “au”.'
+          },
+          {
+            id: 'f4q2',
+            difficulty: 'Easy',
+            category: 'Fill in the Blank',
+            pattern: 'Contracted Article (de + les)',
+            type: 'type',
+            prompt: 'Les livres ___ (of the) filles sont sur la table.',
+            hint: 'Use the contracted article for de + les',
+            accepted: ['des'],
+            displayAnswer: 'des',
+            explanation: '“filles” is plural (les filles). “de + les” contracts to “des”.'
+          },
+          {
+            id: 'f4q3',
+            difficulty: 'Easy',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (aller)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Robert et Roxane ___ (aller) au cinéma.',
+            hint: 'Subject = ils',
+            accepted: ['vont'],
+            displayAnswer: 'vont',
+            explanation: 'With “ils / elles”, the verb “aller” conjugates as “vont”.'
+          },
+          {
+            id: 'f4q4',
+            difficulty: 'Easy',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (prendre)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Je ___ (prendre) le métro.',
+            hint: 'Type only the conjugated verb',
+            accepted: ['prends'],
+            displayAnswer: 'prends',
+            explanation: '“prendre” with “je” is “prends”.'
+          },
+          {
+            id: 'f4q5',
+            difficulty: 'Easy',
+            category: 'Translation',
+            pattern: 'Translation (FR → EN)',
+            type: 'type',
+            prompt: 'Translate into English: La banque est devant la gare.',
+            hint: 'Type the English sentence',
+            accepted: ['the bank is in front of the station', 'the bank is in front of the train station'],
+            displayAnswer: 'The bank is in front of the station.',
+            explanation: '“devant” = in front of; “la gare” = the train station.'
+          },
+          {
+            id: 'f4q6',
+            difficulty: 'Easy',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “Go straight ahead, then turn right.”',
+            sampleAnswer: 'Allez tout droit, puis tournez à droite.',
+            phoneticHint: 'ah-lay too drwah | pwee toor-nay ah drwaht',
+            keywords: ['allez', 'tout droit', 'tournez', 'droite'],
+            explanation: 'The imperative form omits the subject pronoun (“vous”).'
+          },
+          // --- MODERATE ---
+          {
+            id: 'f4q7',
+            difficulty: 'Moderate',
+            category: 'Fill in the Blank',
+            pattern: 'Transport Prepositions',
+            type: 'type',
+            prompt: 'Je vais à l’université ___ bus, mais mon ami y va ___ pied.',
+            hint: 'Type both prepositions separated by a comma',
+            accepted: ['en, à', 'en,à', 'en / à', 'en à', 'en, a'],
+            displayAnswer: 'en, à',
+            explanation: 'Use “en” for enclosed vehicles (en bus) and “à” for walking (à pied).'
+          },
+          {
+            id: 'f4q8',
+            difficulty: 'Moderate',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR)',
+            type: 'type',
+            prompt: 'Translate into French: The church is near my house.',
+            hint: 'Use “près de”',
+            accepted: ["l'église est près de ma maison", "l'eglise est pres de ma maison"],
+            displayAnswer: "L'église est près de ma maison.",
+            explanation: '“près de” means “near” and does not contract before “ma”.'
+          },
+          {
+            id: 'f4q9',
+            difficulty: 'Moderate',
+            category: 'Error Correction',
+            pattern: 'Error Correction',
+            type: 'type',
+            prompt: 'Correct the mistake and rewrite: Il vas à le restaurant ce soir.',
+            hint: 'Fix conjugation and contracted article',
+            accepted: ['il va au restaurant ce soir'],
+            displayAnswer: 'Il va au restaurant ce soir.',
+            explanation: '“aller” with “il” is “va”, and “à + le” must contract to “au”.'
+          },
+          {
+            id: 'f4q10',
+            difficulty: 'Moderate',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (prendre — plural)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Elles ___ (prendre) le train à 8h.',
+            hint: 'Watch the double “n”',
+            accepted: ['prennent'],
+            displayAnswer: 'prennent',
+            explanation: '“prendre” with “ils / elles” doubles the “n”: prennent.'
+          },
+          {
+            id: 'f4q11',
+            difficulty: 'Moderate',
+            category: 'Sentence Typing',
+            pattern: 'Sentence Formation (Imperative)',
+            type: 'type',
+            prompt: 'Translate into French (formal imperative): Take the first street on the left.',
+            hint: 'Start with “Prenez”',
+            accepted: ['prenez la première rue à gauche', 'prenez la premiere rue a gauche'],
+            displayAnswer: 'Prenez la première rue à gauche.',
+            explanation: '“Prenez” is the polite imperative of “prendre”; “à gauche” = on the left.'
+          },
+          {
+            id: 'f4q12',
+            difficulty: 'Moderate',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “Excuse me, where is the library?”',
+            sampleAnswer: 'Excusez-moi, où se trouve la bibliothèque ?',
+            phoneticHint: 'eks-koo-zay mwah | oo suh troov lah bee-blee-oh-tehk',
+            keywords: ['excusez', 'où', 'trouve', 'bibliothèque'],
+            explanation: '“où se trouve ... ?” is a polite, natural way to ask where a place is located.'
+          },
+          // --- DIFFICULT ---
+          {
+            id: 'f4q13',
+            difficulty: 'Difficult',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR — Compound)',
+            type: 'type',
+            prompt: 'Translate into French: The pharmacy is between the hospital and the school.',
+            hint: 'Use “entre” + definite articles',
+            accepted: ["la pharmacie est entre l'hôpital et l'école", "la pharmacie est entre l'hopital et l'ecole"],
+            displayAnswer: "La pharmacie est entre l'hôpital et l'école.",
+            explanation: 'Both “hôpital” and “école” begin with a mute h / vowel, so they use “l’”.'
+          },
+          {
+            id: 'f4q14',
+            difficulty: 'Difficult',
+            category: 'Transformation',
+            pattern: 'Plural Transformation',
+            type: 'type',
+            prompt: 'Rewrite in the plural form: Il va au parc en métro.',
+            hint: 'Make subject and verb plural',
+            accepted: ['ils vont au parc en métro'],
+            displayAnswer: 'Ils vont au parc en métro.',
+            explanation: '“il” → “ils” and “va” → “vont”. “au parc en métro” remains unchanged.'
+          },
+          {
+            id: 'f4q15',
+            difficulty: 'Difficult',
+            category: 'Error Correction',
+            pattern: 'Error Correction (Multiple Errors)',
+            type: 'type',
+            prompt: 'Fix ALL mistakes and rewrite: Nous prenons à vélo pour aller à les magasins.',
+            hint: 'Fix transport phrase and plural contracted article',
+            accepted: ['nous allons à vélo aux magasins', 'nous prenons le vélo pour aller aux magasins', 'nous allons à vélo pour aller aux magasins'],
+            displayAnswer: 'Nous prenons le vélo pour aller aux magasins.',
+            explanation: '“prendre” takes a direct object (le vélo), and “à + les” must contract to “aux”.'
+          },
+          {
+            id: 'f4q16',
+            difficulty: 'Difficult',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Give 2-step directions aloud from the station to a café using the imperative.',
+            sampleAnswer: 'Allez tout droit, prenez la deuxième rue à gauche et le café est devant la banque.',
+            phoneticHint: 'ah-lay too drwah | pruh-nay lah duh-zyehm roo ah gohsh',
+            keywords: ['allez', 'prenez', 'gauche', 'café'],
+            explanation: 'Combining imperative verbs with prepositions of place makes directions crystal clear.'
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: "C'est quoi le programme ?",
+        subtitle: 'Daily routine, leisure activities, inviting/accepting/refusing, pronominal verbs, faire & jouer, and negation (ne...pas).',
+        notes: {
+          overview: 'In Module 5, you learn to describe your daily routine using pronominal (reflexive) verbs, talk about sports and hobbies using faire and jouer, propose/accept/decline outings, and negate sentences properly.',
+          sections: [
+            {
+              heading: '1. Pronominal (Reflexive) Verbs',
+              body: 'Pronominal verbs describe actions you do to yourself (e.g., <em>se lever</em> to get up, <em>se laver</em> to wash, <em>se reposer</em> to rest, <em>se coucher</em> to go to bed). Keep the reflexive pronoun matched to the subject.',
+              table: {
+                headers: ['Subject', 'Reflexive Pronoun', 'se lever (to get up)'],
+                rows: [
+                  ['je', "me (m')", 'je me lève'],
+                  ['tu', "te (t')", 'tu te lèves'],
+                  ['il / elle / on', "se (s')", 'il se lève'],
+                  ['nous', 'nous', 'nous nous levons'],
+                  ['vous', 'vous', 'vous vous levez'],
+                  ['ils / elles', "se (s')", 'ils se lèvent']
+                ]
+              }
+            },
+            {
+              heading: '2. faire (to do/make) vs. jouer (to play)',
+              table: {
+                headers: ['Pronoun', 'faire', 'jouer'],
+                rows: [
+                  ['je', 'fais', 'joue'],
+                  ['tu', 'fais', 'joues'],
+                  ['il / elle', 'fait', 'joue'],
+                  ['nous', 'faisons', 'jouons'],
+                  ['vous', 'faites', 'jouez'],
+                  ['ils / elles', 'font', 'jouent']
+                ]
+              }
+            },
+            {
+              heading: '3. Verbal Negation (ne ... pas)',
+              body: 'Place <strong>ne</strong> before the verb and <strong>pas</strong> after it. With pronominal verbs, <em>ne</em> goes <strong>before the reflexive pronoun</strong>: <em>Je <strong>ne</strong> me lève <strong>pas</strong> tôt.</em>'
+            }
+          ],
+          notesTips: [
+            'Use <strong>jouer à</strong> for sports and games (<em>jouer au football</em>) and <strong>jouer de</strong> for musical instruments (<em>jouer du piano</em>).',
+            'When inviting someone: <em>Tu veux aller au cinéma ?</em> — Accepting: <em>Oui, avec plaisir !</em> — Declining: <em>Désolé(e), je ne peux pas.</em>'
+          ]
+        },
+        questions: [
+          // --- EASY ---
+          {
+            id: 'f5q1',
+            difficulty: 'Easy',
+            category: 'MCQ',
+            pattern: 'faire vs. jouer',
+            type: 'mcq',
+            prompt: 'Nous ___ du ski dans les Alpes.',
+            options: ['faisons', 'faites', 'fais', 'jouons'],
+            answer: 'faisons',
+            explanation: '“du ski” pairs with “faire”. For “nous”, the conjugation is “faisons”.'
+          },
+          {
+            id: 'f5q2',
+            difficulty: 'Easy',
+            category: 'Conjugation',
+            pattern: 'Pronominal Verb',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Je ___ (se lever) à 7h du matin.',
+            hint: 'Include the reflexive pronoun',
+            accepted: ['me lève', 'me leve'],
+            displayAnswer: 'me lève',
+            explanation: 'The reflexive pronoun for “je” is “me”, and “lever” takes an accent grave: “me lève”.'
+          },
+          {
+            id: 'f5q3',
+            difficulty: 'Easy',
+            category: 'Conjugation',
+            pattern: 'Verb Conjugation (faire)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Elle ___ (faire) un gâteau.',
+            hint: 'Type only the conjugated verb',
+            accepted: ['fait'],
+            displayAnswer: 'fait',
+            explanation: '“faire” with “il / elle” is “fait”.'
+          },
+          {
+            id: 'f5q4',
+            difficulty: 'Easy',
+            category: 'Translation',
+            pattern: 'Translation (FR → EN)',
+            type: 'type',
+            prompt: 'Translate into English: Ils ne jouent pas au football.',
+            hint: 'Type the English sentence',
+            accepted: ["they don't play football", 'they do not play football'],
+            displayAnswer: "They don't play football.",
+            explanation: '“ne ... pas” negates the verb “jouent”.'
+          },
+          {
+            id: 'f5q5',
+            difficulty: 'Easy',
+            category: 'Fill in the Blank',
+            pattern: 'jouer à / jouer de',
+            type: 'type',
+            prompt: 'Ma sœur joue ___ piano et mon frère joue ___ tennis.',
+            hint: 'Type both contracted prepositions separated by a comma',
+            accepted: ['du, au', 'du,au', 'du / au', 'du au'],
+            displayAnswer: 'du, au',
+            explanation: 'Use “jouer de” (→ du) for musical instruments and “jouer à” (→ au) for sports.'
+          },
+          {
+            id: 'f5q6',
+            difficulty: 'Easy',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Say aloud in French: “I get up at 6 o’clock and I play football.”',
+            sampleAnswer: 'Je me lève à six heures et je joue au football.',
+            phoneticHint: 'zhuh muh lehv ah seez uhr eh zhuh zhoo oh foot-ball',
+            keywords: ['lève', 'six', 'heures', 'joue', 'football'],
+            explanation: 'Great practice for combining daily routine verbs with leisure expressions.'
+          },
+          // --- MODERATE ---
+          {
+            id: 'f5q7',
+            difficulty: 'Moderate',
+            category: 'Transformation',
+            pattern: 'Negative Pronominal',
+            type: 'type',
+            prompt: 'Rewrite in negative form: Je me lève tôt.',
+            hint: 'Place ne before the reflexive pronoun',
+            accepted: ['je ne me lève pas tôt', 'je ne me leve pas tot'],
+            displayAnswer: 'Je ne me lève pas tôt.',
+            explanation: 'With pronominal verbs, “ne” precedes the reflexive pronoun “me” and “pas” follows the verb.'
+          },
+          {
+            id: 'f5q8',
+            difficulty: 'Moderate',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR)',
+            type: 'type',
+            prompt: 'Translate into French: Do you want to go to the cinema this evening?',
+            hint: 'Use “Tu veux aller ...” or “Est-ce que tu veux ...”',
+            accepted: ['tu veux aller au cinéma ce soir', 'est-ce que tu veux aller au cinéma ce soir', 'vous voulez aller au cinéma ce soir'],
+            displayAnswer: 'Tu veux aller au cinéma ce soir ?',
+            explanation: '“aller au cinéma” uses the contracted article “au” (à + le).'
+          },
+          {
+            id: 'f5q9',
+            difficulty: 'Moderate',
+            category: 'Sentence Typing',
+            pattern: 'Accepting / Refusing Invitations',
+            type: 'type',
+            prompt: 'Translate into French: Sorry, I cannot come tonight.',
+            hint: 'Start with “Désolé,”',
+            accepted: ['désolé, je ne peux pas venir ce soir', 'désolée, je ne peux pas venir ce soir', 'desole je ne peux pas venir ce soir'],
+            displayAnswer: 'Désolé, je ne peux pas venir ce soir.',
+            explanation: '“je ne peux pas” = I cannot (from pouvoir).'
+          },
+          {
+            id: 'f5q10',
+            difficulty: 'Moderate',
+            category: 'Error Correction',
+            pattern: 'Error Correction',
+            type: 'type',
+            prompt: 'Correct the mistake and rewrite: Elle se couche pas tôt et vous faisez du sport.',
+            hint: 'Add “ne” and fix “faire” with “vous”',
+            accepted: ['elle ne se couche pas tôt et vous faites du sport', 'elle ne se couche pas tot et vous faites du sport'],
+            displayAnswer: 'Elle ne se couche pas tôt et vous faites du sport.',
+            explanation: '“faire” with “vous” is irregular: “vous faites” (never faisez).'
+          },
+          {
+            id: 'f5q11',
+            difficulty: 'Moderate',
+            category: 'Conjugation',
+            pattern: 'Pronominal Verb (nous)',
+            type: 'type',
+            prompt: 'Conjugate in present tense: Nous ___ (se reposer) le dimanche.',
+            hint: 'Include the reflexive pronoun (nous ...)',
+            accepted: ['nous reposons'],
+            displayAnswer: 'nous reposons',
+            explanation: 'With “nous”, the reflexive pronoun is also “nous”: nous nous reposons.'
+          },
+          {
+            id: 'f5q12',
+            difficulty: 'Moderate',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Invite a friend aloud in French: “Do you want to play tennis this weekend?”',
+            sampleAnswer: 'Tu veux jouer au tennis ce week-end ?',
+            phoneticHint: 'too vuh zhoo-ay oh teh-nees suh week-end',
+            keywords: ['veux', 'jouer', 'tennis', 'week-end'],
+            explanation: '“Tu veux + infinitive ?” is the most common way to propose an outing informally.'
+          },
+          // --- DIFFICULT ---
+          {
+            id: 'f5q13',
+            difficulty: 'Difficult',
+            category: 'Translation',
+            pattern: 'Translation (EN → FR — Compound)',
+            type: 'type',
+            prompt: 'Translate into French: In the evening, I do my homework and I go to bed at ten o’clock.',
+            hint: 'Use “Le soir,” + faire + se coucher',
+            accepted: ['le soir, je fais mes devoirs et je me couche à dix heures', 'le soir je fais mes devoirs et je me couche à dix heures'],
+            displayAnswer: 'Le soir, je fais mes devoirs et je me couche à dix heures.',
+            explanation: '“je fais mes devoirs” = I do my homework; “je me couche” = I go to bed.'
+          },
+          {
+            id: 'f5q14',
+            difficulty: 'Difficult',
+            category: 'Sentence Typing',
+            pattern: 'Sentence Formation (Negative Routine)',
+            type: 'type',
+            prompt: 'Rewrite in the negative form: Nous nous lavons à six heures et nous faisons du vélo.',
+            hint: 'Negate both verbs properly',
+            accepted: ['nous ne nous lavons pas à six heures et nous ne faisons pas de vélo', 'nous ne nous lavons pas à six heures et nous ne faisons pas de velo'],
+            displayAnswer: 'Nous ne nous lavons pas à six heures et nous ne faisons pas de vélo.',
+            explanation: 'After negation, “du” changes to “de” (pas de vélo).'
+          },
+          {
+            id: 'f5q15',
+            difficulty: 'Difficult',
+            category: 'Error Correction',
+            pattern: 'Error Correction (Multiple Errors)',
+            type: 'type',
+            prompt: 'Fix ALL mistakes and rewrite: Ils se lèvent ne pas tôt et ils font de la guitare.',
+            hint: 'Fix negation placement and jouer/faire for music',
+            accepted: ['ils ne se lèvent pas tôt et ils jouent de la guitare', 'ils ne se levent pas tot et ils jouent de la guitare'],
+            displayAnswer: 'Ils ne se lèvent pas tôt et ils jouent de la guitare.',
+            explanation: '“ne” comes before “se lèvent”, and musical instruments pair with “jouer de la”.'
+          },
+          {
+            id: 'f5q16',
+            difficulty: 'Difficult',
+            category: 'Speaking',
+            pattern: 'Speaking Practice',
+            type: 'speak',
+            prompt: 'Describe your evening routine aloud in 3 phrases (rest, homework, bedtime).',
+            sampleAnswer: "Le soir, je me repose, je fais mes devoirs et je me couche à vingt-deux heures.",
+            phoneticHint: 'luh swahr zhuh muh ruh-pohz | zhuh feh meh duh-vwahr | zhuh muh koosh ah vahn-duh uhr',
+            keywords: ['soir', 'repose', 'devoirs', 'couche'],
+            explanation: 'Using pronominal verbs alongside “faire” produces natural, fluent descriptions of daily life.'
+          }
+        ]
+      }
+    ];
+
+    /* Placeholder syllabus structure for upcoming languages */
+    function getLanguageModules(langId) {
+      if (langId === 'french') return FRENCH_MODULES;
+      const langObj = LANGUAGES.find(l => l.id === langId);
+      return [1, 2, 3, 4, 5].map(num => ({
+        id: num,
+        title: `${langObj ? langObj.name : ''} Module ${num}`,
+        subtitle: 'Curriculum coming soon — syllabus can be added module by module.',
+        isPlaceholder: true,
+        notes: null,
+        questions: []
+      }));
+    }
+
+    /* =========================================================================
+       FRENCH LAB COMPONENT DATA (5 Indicative Experiments + Evaluation Modes)
+       ========================================================================= */
+    const LAB_EVALUATION_MODES = [
+      {
+        title: 'Lab Continuous Assessment',
+        desc: 'Regular lab tasks, listening worksheets, and pronunciation checks across all 5 experiments.',
+        checklist: ['Active audio-visual participation', 'Clear vowel & nasal pronunciation', 'Accurate basic grammar in spoken replies']
+      },
+      {
+        title: 'Lab Final Assessment',
+        desc: 'Cumulative practical evaluation combining listening comprehension, reading aloud, and role-play.',
+        checklist: ['Comprehension of short spoken dialogues', 'Natural intonation and liaison', 'Ability to sustain a 2–3 minute exchange']
+      },
+      {
+        title: 'Oral Examination',
+        desc: 'Direct viva with faculty covering self-introduction, family, time, directions, and daily routine.',
+        checklist: ['Immediate response to common questions', 'Correct register (tu vs. vous)', 'Fluency without long pauses']
+      },
+      {
+        title: 'Group Discussion',
+        desc: 'Collaborative small-group exchange expressing simple opinions, agreements, and polite disagreements.',
+        checklist: ['Use of opinion starters (À mon avis...)', 'Active listening and turn-taking', 'Relevant A1–A2 vocabulary']
+      },
+      {
+        title: 'Presentation',
+        desc: 'Structured individual talk (2–4 minutes) on a cultural, personal, or academic topic.',
+        checklist: ['Clear Intro, Body, and Conclusion', 'Confident delivery & eye contact', 'Cultural awareness and accurate visuals']
+      }
+    ];
+
+    const LAB_EXP1_DIALOGUES = [
+      {
+        id: 'av1',
+        title: 'Dialogue 1: First Day on Campus',
+        duration: '0:25',
+        french: "Bonjour ! Je m'appelle Lucas. Je suis étudiant en informatique à Lyon. Et vous, comment vous appelez-vous ? — Bonjour Lucas ! Moi, je m'appelle Meera. Je suis indienne et j'habite à Chennai. Enchantée !",
+        english: "Hello! My name is Lucas. I am a computer science student in Lyon. And you, what is your name? — Hello Lucas! I am Meera. I am Indian and I live in Chennai. Nice to meet you!",
+        questions: [
+          { id: 'av1q1', prompt: 'What does Lucas study?', options: ['Computer science', 'Medicine', 'History', 'Architecture'], answer: 'Computer science', explanation: '“étudiant en informatique” means computer science student.' },
+          { id: 'av1q2', prompt: 'Where does Meera live?', options: ['Chennai', 'Lyon', 'Paris', 'Delhi'], answer: 'Chennai', explanation: 'She says “j’habite à Chennai”.' }
+        ]
+      },
+      {
+        id: 'av2',
+        title: 'Dialogue 2: Planning the Weekend',
+        duration: '0:30',
+        french: "Salut Paul ! Tu veux aller au cinéma samedi soir ? — Samedi soir, je suis désolé, je fais du football avec mon frère. Mais dimanche matin, il fait beau. On peut aller au parc à dix heures ! — Super idée ! À dimanche !",
+        english: "Hi Paul! Do you want to go to the cinema Saturday evening? — Saturday evening, I am sorry, I am playing football with my brother. But Sunday morning, the weather is nice. We can go to the park at ten o'clock! — Great idea! See you Sunday!",
+        questions: [
+          { id: 'av2q1', prompt: 'Why can’t Paul go to the cinema on Saturday?', options: ['He plays football with his brother', 'He has an exam', 'He is traveling', 'It is raining'], answer: 'He plays football with his brother', explanation: 'He says “je fais du football avec mon frère”.' },
+          { id: 'av2q2', prompt: 'When do they plan to go to the park?', options: ['Sunday at 10:00 AM', 'Saturday at 10:00 AM', 'Sunday at 6:00 PM', 'Monday morning'], answer: 'Sunday at 10:00 AM', explanation: '“dimanche matin ... à dix heures”.' }
+        ]
+      },
+      {
+        id: 'av3',
+        title: 'Dialogue 3: Finding the Library',
+        duration: '0:22',
+        french: "Excusez-moi madame, où se trouve la bibliothèque universitaire ? — Allez tout droit jusqu'au café, puis prenez la première rue à gauche. La bibliothèque est juste devant la banque. — Merci beaucoup madame !",
+        english: "Excuse me madam, where is the university library? — Go straight ahead until the café, then take the first street on the left. The library is right in front of the bank. — Thank you very much madam!",
+        questions: [
+          { id: 'av3q1', prompt: 'Which turn should the speaker take after the café?', options: ['First street on the left', 'Second street on the right', 'Go back straight', 'Turn right at the bank'], answer: 'First street on the left', explanation: '“prenez la première rue à gauche”.' },
+          { id: 'av3q2', prompt: 'Where is the library located?', options: ['In front of the bank', 'Behind the station', 'Between two schools', 'Next to the hospital'], answer: 'In front of the bank', explanation: '“juste devant la banque”.' }
+        ]
+      }
+    ];
+
+    const LAB_EXP2_PRONUNCIATION = [
+      { id: 'pr1', category: 'Greetings', phrase: 'Bonjour, comment allez-vous ?', phonetic: 'bohn-zhoor koh-mahn tah-lay voo', meaning: 'Hello, how are you? (formal)', keywords: ['bonjour', 'comment', 'allez'] },
+      { id: 'pr2', category: 'Nasal Vowels (an/en)', phrase: 'Je suis étudiant en France.', phonetic: 'zhuh swee zay-too-dyahn ahn frahns', meaning: 'I am a student in France.', keywords: ['étudiant', 'france'] },
+      { id: 'pr3', category: 'Nasal Vowels (in/un)', phrase: 'Un matin de printemps.', phonetic: 'ahn mah-tahn duh prahn-tahn', meaning: 'A spring morning.', keywords: ['matin', 'printemps'] },
+      { id: 'pr4', category: 'Nasal Vowels (on)', phrase: 'Nous avons un bon professeur.', phonetic: 'noo zah-vohn ahn bohn proh-feh-suhr', meaning: 'We have a good professor.', keywords: ['avons', 'bon', 'professeur'] },
+      { id: 'pr5', category: 'Liaison', phrase: 'Ils habitent aux États-Unis.', phonetic: 'eel zah-beet oh zay-tah zoo-nee', meaning: 'They live in the United States.', keywords: ['habitent', 'états-unis'] },
+      { id: 'pr6', category: 'Liaison', phrase: 'Nous sommes amis.', phonetic: 'noo sohm zah-mee', meaning: 'We are friends.', keywords: ['sommes', 'amis'] },
+      { id: 'pr7', category: 'Numbers', phrase: 'soixante-seize et quatre-vingt-dix-huit', phonetic: 'swah-sahnt-sehz eh kah-truh-vahn-deez-weet', meaning: '76 and 98', keywords: ['soixante-seize', 'quatre-vingt'] },
+      { id: 'pr8', category: 'Time', phrase: 'Il est huit heures et demie.', phonetic: 'eel eh weet uhr eh duh-mee', meaning: 'It is half past eight.', keywords: ['huit', 'heures', 'demie'] },
+      { id: 'pr9', category: 'Time', phrase: 'Il est quinze heures vingt.', phonetic: 'eel eh kahnz uhr vahn', meaning: 'It is 3:20 PM (15:20).', keywords: ['quinze', 'heures', 'vingt'] },
+      { id: 'pr10', category: 'Family', phrase: 'Ma sœur a vingt-cinq ans.', phonetic: 'mah suhr ah vahn-sahnk ahn', meaning: 'My sister is 25 years old.', keywords: ['sœur', 'vingt-cinq', 'ans'] },
+      { id: 'pr11', category: 'Weather', phrase: "Aujourd'hui, il pleut et il fait froid.", phonetic: 'oh-zhoor-dwee eel pluh eh eel feh frwah', meaning: 'Today, it is raining and cold.', keywords: ['pleut', 'froid'] },
+      { id: 'pr12', category: 'Directions', phrase: 'Tournez à droite devant la gare.', phonetic: 'toor-nay ah drwaht duh-vahn lah gahr', meaning: 'Turn right in front of the station.', keywords: ['tournez', 'droite', 'gare'] },
+      { id: 'pr13', category: 'Routine', phrase: 'Je me lève tôt le matin.', phonetic: 'zhuh muh lehv toh luh mah-tahn', meaning: 'I get up early in the morning.', keywords: ['lève', 'tôt', 'matin'] },
+      { id: 'pr14', category: 'Polite Phrases', phrase: "Excusez-moi, je ne comprends pas.", phonetic: 'eks-koo-zay mwah zhuh nuh kohm-prahn pah', meaning: 'Excuse me, I do not understand.', keywords: ['excusez', 'comprends'] },
+      { id: 'pr15', category: 'Leisure', phrase: 'Ma mère joue du piano.', phonetic: 'mah mehr zhoo doo pyah-noh', meaning: 'My mother plays the piano.', keywords: ['mère', 'joue', 'piano'] },
+      { id: 'pr16', category: 'French R Sound', phrase: 'Trois frères travaillent à Paris.', phonetic: 'trwah frehr trah-vye ah pah-ree', meaning: 'Three brothers work in Paris.', keywords: ['trois', 'frères', 'paris'] }
+    ];
+
+    const LAB_EXP3_ROLEPLAYS = [
+      {
+        id: 'rp1',
+        module: 'Module 1',
+        title: 'Greeting & Introducing Yourself to a Professor',
+        lines: [
+          { speaker: 'A (Student)', fr: "Bonjour Madame. Je m'appelle Aarav. Je suis nouveau dans votre classe.", en: "Good morning Madam. My name is Aarav. I am new in your class." },
+          { speaker: 'B (Professor)', fr: "Bonjour Aarav ! Enchantée. D'où venez-vous et quel âge avez-vous ?", en: "Good morning Aarav! Nice to meet you. Where are you from and how old are you?" },
+          { speaker: 'A (Student)', fr: "Je viens de Chennai et j'ai dix-neuf ans. Merci beaucoup !", en: "I am from Chennai and I am nineteen years old. Thank you very much!" }
+        ],
+        phrases: ['Bonjour Madame/Monsieur', 'Je suis nouveau/nouvelle', 'Enchanté(e)']
+      },
+      {
+        id: 'rp2',
+        module: 'Module 2',
+        title: 'Introducing Your Family to a New Friend',
+        lines: [
+          { speaker: 'A (Friend)', fr: "Tu as une grande famille ?", en: "Do you have a big family?" },
+          { speaker: 'B (You)', fr: "Nous sommes quatre : mon père est ingénieur, ma mère est médecin et j'ai une sœur.", en: "There are four of us: my father is an engineer, my mother is a doctor, and I have a sister." },
+          { speaker: 'A (Friend)', fr: "Super ! Quel âge a ta sœur ?", en: "Great! How old is your sister?" },
+          { speaker: 'B (You)', fr: "Elle a seize ans et elle est étudiante.", en: "She is sixteen years old and she is a student." }
+        ],
+        phrases: ['Nous sommes quatre', 'Mon père est...', 'J’ai une sœur / un frère']
+      },
+      {
+        id: 'rp3',
+        module: 'Module 3',
+        title: 'Asking About Weather, Schedules & Planning a Hangout',
+        lines: [
+          { speaker: 'A', fr: "Quel temps fait-il aujourd'hui ?", en: "What is the weather like today?" },
+          { speaker: 'B', fr: "Il fait beau ! Tu finis tes cours à quelle heure ?", en: "The weather is nice! What time do you finish your classes?" },
+          { speaker: 'A', fr: "Je finis à seize heures et demie. On va au café ?", en: "I finish at 4:30 PM. Shall we go to the café?" }
+        ],
+        phrases: ['Quel temps fait-il ?', 'Il fait beau', 'À quelle heure ?']
+      },
+      {
+        id: 'rp4',
+        module: 'Module 4',
+        title: 'Asking & Giving Directions in a French City',
+        lines: [
+          { speaker: 'A (Tourist)', fr: "Excusez-moi, où est la gare, s'il vous plaît ?", en: "Excuse me, where is the train station, please?" },
+          { speaker: 'B (Local)', fr: "Allez tout droit, puis tournez à droite près de la pharmacie.", en: "Go straight ahead, then turn right near the pharmacy." },
+          { speaker: 'A (Tourist)', fr: "C'est loin à pied ?", en: "Is it far on foot?" },
+          { speaker: 'B (Local)', fr: "Non, seulement cinq minutes !", en: "No, only five minutes!" }
+        ],
+        phrases: ['Où est... ?', 'Allez tout droit', 'À pied / en métro']
+      },
+      {
+        id: 'rp5',
+        module: 'Real-Life Café',
+        title: 'Ordering at a Café / Bakery',
+        lines: [
+          { speaker: 'A (Server)', fr: "Bonjour ! Vous désirez ?", en: "Hello! What would you like?" },
+          { speaker: 'B (Customer)', fr: "Je voudrais un croissant et un café au lait, s'il vous plaît.", en: "I would like a croissant and a coffee with milk, please." },
+          { speaker: 'A (Server)', fr: "Voilà ! Ça fait quatre euros cinquante.", en: "Here you go! That is 4.50 euros." }
+        ],
+        phrases: ['Je voudrais...', 'S’il vous plaît', 'Ça fait combien ?']
+      },
+      {
+        id: 'rp6',
+        module: 'Transport',
+        title: 'Buying a Train / Metro Ticket',
+        lines: [
+          { speaker: 'A (Traveler)', fr: "Un aller simple pour Lyon, s'il vous plaît.", en: "One single ticket to Lyon, please." },
+          { speaker: 'B (Agent)', fr: "Le train part à dix-huit heures quinze. Voici votre billet.", en: "The train leaves at 6:15 PM. Here is your ticket." },
+          { speaker: 'A (Traveler)', fr: "Merci ! Quel quai, s'il vous plaît ?", en: "Thank you! Which platform, please?" }
+        ],
+        phrases: ['Un aller simple', 'Un aller-retour', 'Le train part à...']
+      },
+      {
+        id: 'rp7',
+        module: 'Hospitality',
+        title: 'Booking a Hotel Room',
+        lines: [
+          { speaker: 'A (Guest)', fr: "Bonjour, vous avez une chambre libre pour deux nuits ?", en: "Hello, do you have a free room for two nights?" },
+          { speaker: 'B (Receptionist)', fr: "Oui, une chambre simple avec petit-déjeuner coûte 75 euros.", en: "Yes, a single room with breakfast costs 75 euros." },
+          { speaker: 'A (Guest)', fr: "Parfait, je la prends.", en: "Perfect, I will take it." }
+        ],
+        phrases: ['Une chambre libre', 'Pour deux nuits', 'Avec petit-déjeuner']
+      },
+      {
+        id: 'rp8',
+        module: 'Module 5',
+        title: 'Discussing Daily Routines & Weekend Plans',
+        lines: [
+          { speaker: 'A', fr: "À quelle heure tu te lèves le matin ?", en: "What time do you get up in the morning?" },
+          { speaker: 'B', fr: "En semaine, je me lève à sept heures. Le week-end, je me repose !", en: "On weekdays, I get up at 7 o'clock. On weekends, I rest!" },
+          { speaker: 'A', fr: "Moi aussi ! Et tu fais du sport ?", en: "Me too! And do you play sports?" }
+        ],
+        phrases: ['Je me lève à...', 'En semaine / le week-end', 'Je me repose']
+      }
+    ];
+
+    const LAB_GD_TOPICS = [
+      {
+        id: 'gd1', theme: 'Campus Life', difficulty: 'Easy',
+        title: 'La vie sur le campus universitaire', english: 'Life on the university campus',
+        vocab: ['la bibliothèque', 'le restaurant universitaire', 'les amis', 'les cours', 'le dortoir'],
+        starters: ['À mon avis...', 'Je suis d’accord avec...', 'Je pense que...'],
+        pros: ['On rencontre beaucoup d’amis. (We meet many friends.)', 'La bibliothèque est très utile. (The library is very useful.)'],
+        cons: ['Il y a parfois beaucoup de devoirs. (Sometimes there is a lot of homework.)', 'Le matin, on se lève tôt. (In the morning, we wake up early.)'],
+        followups: ['Préférez-vous étudier seul ou en groupe ?', 'Quel est votre endroit préféré sur le campus ?']
+      },
+      {
+        id: 'gd2', theme: 'Technology & Social Media', difficulty: 'Moderate',
+        title: 'Les réseaux sociaux chez les étudiants', english: 'Social media among students',
+        vocab: ['le téléphone', 'Internet', 'partager', 'perdre du temps', 'communiquer'],
+        starters: ['Selon moi...', 'D’un côté... d’un autre côté...', 'Je ne suis pas d’accord parce que...'],
+        pros: ['On peut communiquer facilement avec sa famille. (Easy to communicate with family.)', 'C’est utile pour apprendre des langues. (Useful for learning languages.)'],
+        cons: ['On perd beaucoup de temps. (We waste a lot of time.)', 'C’est difficile de se concentrer en classe. (Hard to focus in class.)'],
+        followups: ['Combien d’heures utilisez-vous votre téléphone par jour ?', 'Peut-on vivre sans Internet ?']
+      },
+      {
+        id: 'gd3', theme: 'Francophone Culture', difficulty: 'Moderate',
+        title: 'Pourquoi apprendre le français aujourd’hui ?', english: 'Why learn French today?',
+        vocab: ['la langue', 'le monde', 'la culture', 'le travail', 'voyager'],
+        starters: ['À mon avis...', 'Je trouve que...', 'C’est important parce que...'],
+        pros: ['On parle français sur cinq continents. (French is spoken on 5 continents.)', 'C’est bon pour la carrière internationale. (Good for international careers.)'],
+        cons: ['La grammaire est parfois difficile. (Grammar is sometimes difficult.)', 'La prononciation demande de la pratique. (Pronunciation takes practice.)'],
+        followups: ['Dans quel pays francophone voulez-vous voyager ?', 'Quel mot français préférez-vous ?']
+      },
+      {
+        id: 'gd4', theme: 'Daily Routine & Lifestyle', difficulty: 'Easy',
+        title: 'L’importance du sport dans la routine quotidienne', english: 'Importance of sports in daily routine',
+        vocab: ['faire du sport', 'la santé', 'courir', 'se reposer', 'le week-end'],
+        starters: ['Pour moi...', 'Je suis tout à fait d’accord...', 'J’aime...'],
+        pros: ['Le sport est bon pour la santé. (Sports are good for health.)', 'On réduit le stress. (It reduces stress.)'],
+        cons: ['On n’a pas toujours le temps. (We don’t always have time.)', 'On est fatigué après les cours. (We are tired after classes.)'],
+        followups: ['Quel sport pratiquez-vous ?', 'Faites-vous du sport le matin ou le soir ?']
+      },
+      {
+        id: 'gd5', theme: 'Travel & City Life', difficulty: 'Moderate',
+        title: 'La vie en ville vs la vie à la campagne', english: 'City life vs. countryside life',
+        vocab: ['la ville', 'la campagne', 'calme', 'bruyant', 'le métro'],
+        starters: ['Je préfère... parce que...', 'En revanche...', 'À mon avis...'],
+        pros: ['En ville, il y a des cinémas et des transports. (Cities have cinemas and transit.)', 'À la campagne, l’air est pur et calme. (Countryside has fresh air and calm.)'],
+        cons: ['La ville est très bruyante. (The city is very noisy.)', 'À la campagne, il y a moins d’universités. (Fewer universities in the countryside.)'],
+        followups: ['Où voulez-vous habiter dans dix ans ?', 'Aimez-vous voyager en train ?']
+      },
+      {
+        id: 'gd6', theme: 'Environment & Sustainability', difficulty: 'Difficult',
+        title: 'Les transports en commun pour protéger la planète', english: 'Public transport to protect the planet',
+        vocab: ['le bus', 'le métro', 'le vélo', 'la voiture', 'la pollution'],
+        starters: ['Il faut que...', 'Je crois que...', 'Par exemple...'],
+        pros: ['Le métro et le bus réduisent la pollution. (Metro and bus reduce pollution.)', 'Le vélo est bon pour la santé et gratuit. (Biking is healthy and free.)'],
+        cons: ['Parfois le bus est en retard. (Sometimes the bus is late.)', 'Il fait très chaud en été pour le vélo. (Very hot in summer for biking.)'],
+        followups: ['Comment venez-vous à l’université ?', 'Votre ville a-t-elle un bon métro ?']
+      },
+      {
+        id: 'gd7', theme: 'Food & Café Culture', difficulty: 'Easy',
+        title: 'La cuisine indienne et la cuisine française', english: 'Indian cuisine vs. French cuisine',
+        vocab: ['manger', 'le pain', 'le riz', 'épicé', 'le dessert'],
+        starters: ['J’adore...', 'Je préfère...', 'À mon avis...'],
+        pros: ['La cuisine indienne est riche en épices. (Indian food is rich in spices.)', 'La pâtisserie française est délicieuse. (French pastry is delicious.)'],
+        cons: ['Les plats français sont parfois moins épicés. (French dishes are sometimes less spicy.)'],
+        followups: ['Quel est votre plat préféré ?', 'Aimez-vous cuisiner le week-end ?']
+      },
+      {
+        id: 'gd8', theme: 'Languages & Career', difficulty: 'Difficult',
+        title: 'L’apprentissage en ligne vs en classe', english: 'Online learning vs. classroom learning',
+        vocab: ['en ligne', 'en classe', 'le professeur', 'interactif', 'flexible'],
+        starters: ['D’un côté...', 'Je préfère... parce que...', 'Selon mon expérience...'],
+        pros: ['En ligne, on peut apprendre à la maison. (Online, you can learn at home.)', 'En classe, on parle directement avec le professeur. (In class, direct interaction.)'],
+        cons: ['À la maison, il est facile d’être distrait. (Easy to get distracted at home.)'],
+        followups: ['Quelle plateforme utilisez-vous pour pratiquer le français ?']
+      },
+      {
+        id: 'gd9', theme: 'Daily Routine & Lifestyle', difficulty: 'Easy',
+        title: 'Le week-end idéal des étudiants', english: 'The ideal student weekend',
+        vocab: ['dormir', 'sortir', 'les amis', 'regarder un film', 'se promener'],
+        starters: ['Le week-end, je...', 'Pour moi...', 'Je suis d’accord...'],
+        pros: ['On a du temps pour la famille et les loisirs. (Time for family and hobbies.)'],
+        cons: ['On doit parfois réviser pour lundi. (Sometimes have to revise for Monday.)'],
+        followups: ['Que faites-vous le dimanche soir ?']
+      },
+      {
+        id: 'gd10', theme: 'Technology & Social Media', difficulty: 'Difficult',
+        title: 'L’intelligence artificielle dans l’éducation', english: 'Artificial intelligence in education',
+        vocab: ['étudier', 'l’outil', 'traduire', 'la créativité', 'utile'],
+        starters: ['À mon avis...', 'C’est vrai que..., mais...', 'En conclusion...'],
+        pros: ['On peut corriger ses phrases rapidement. (Fast sentence correction.)'],
+        cons: ['Il ne faut pas oublier de pratiquer seul. (Must not forget to practice on your own.)'],
+        followups: ['Comment utilisez-vous les outils numériques pour le français ?']
+      },
+      {
+        id: 'gd11', theme: 'Francophone Culture', difficulty: 'Moderate',
+        title: 'La répartition des tâches domestiques', english: 'Sharing household chores',
+        vocab: ['la cuisine', 'nettoyer', 'aider', 'la famille', 'équitable'],
+        starters: ['Je pense que...', 'Chez moi...', 'C’est juste parce que...'],
+        pros: ['Tout le monde aide à la maison. (Everyone helps at home.)'],
+        cons: ['Les étudiants ont parfois peu de temps libre. (Students sometimes have little free time.)'],
+        followups: ['Quelles tâches faites-vous à la maison ?']
+      },
+      {
+        id: 'gd12', theme: 'Travel & City Life', difficulty: 'Moderate',
+        title: 'Voyager seul ou avec des amis ?', english: 'Traveling alone or with friends?',
+        vocab: ['voyager', 'découvrir', 'ensemble', 'libre', 'la photo'],
+        starters: ['Je préfère...', 'Avec des amis...', 'Selon moi...'],
+        pros: ['Avec des amis, on s’amuse beaucoup. (With friends, it is very fun.)', 'Seul, on est très libre. (Alone, you are very free.)'],
+        cons: ['En groupe, il faut décider ensemble. (In a group, you must decide together.)'],
+        followups: ['Où voulez-vous voyager cet été ?']
+      }
+    ];
+
+    const LAB_PRESENTATION_TOPICS = [
+      {
+        id: 'ps1', title: 'Ma famille', english: 'My Family', time: '2–3 min',
+        outline: ['Intro: Bonjour, je vais vous présenter ma famille.', 'Point 1: Nombre de personnes et parents (professions).', 'Point 2: Frères et sœurs (âge et études).', 'Point 3: Ce que nous aimons faire ensemble le week-end.', 'Conclusion: J’adore ma famille. Merci !'],
+        script: "Bonjour à tous ! Aujourd'hui, je vais présenter ma famille. Dans ma famille, nous sommes quatre personnes. Mon père est ingénieur et ma mère est médecin. J'ai une sœur qui s'appelle Ananya, elle a dix-sept ans. Le week-end, nous mangeons ensemble et nous regardons des films. Merci beaucoup de votre attention !"
+      },
+      {
+        id: 'ps2', title: 'Mon université', english: 'My University', time: '2–3 min',
+        outline: ['Intro: Nom et localisation de mon université.', 'Point 1: Mon programme et mes matières préférées.', 'Point 2: Le campus (bibliothèque, laboratoires, cafés).', 'Point 3: Mes activités avec mes amis.', 'Conclusion: Pourquoi j’aime mon université.'],
+        script: "Bonjour ! Je suis étudiant à VIT Chennai. C'est une grande université moderne dans le sud de l'Inde. J'étudie l'informatique et le français. Sur le campus, il y a une belle bibliothèque et des terrains de sport. J'aime beaucoup étudier ici avec mes amis."
+      },
+      {
+        id: 'ps3', title: 'Ma ville natale', english: 'My Hometown', time: '2–3 min',
+        outline: ['Intro: Nom et région de la ville.', 'Point 1: La météo et les saisons.', 'Point 2: Les monuments, plages ou lieux célèbres.', 'Point 3: La nourriture typique et les transports.', 'Conclusion: Invitation à visiter ma ville.'],
+        script: "Bonjour ! Ma ville natale s'appelle Chennai. Elle se trouve au bord de la mer au Tamil Nadu. Il fait chaud presque toute l'année. Les touristes visitent la plage de Marina et les temples anciens. La cuisine locale est délicieuse. Venez visiter Chennai !"
+      },
+      {
+        id: 'ps4', title: 'Une journée typique', english: 'A Typical Day', time: '2–3 min',
+        outline: ['Intro: L’heure à laquelle je me lève.', 'Point 1: Le matin (petit-déjeuner, transport, cours).', 'Point 2: L’après-midi (déjeuner, bibliothèque, sport).', 'Point 3: Le soir (dîner, devoirs, heure du coucher).', 'Conclusion: Ma journée est bien remplie.'],
+        script: "Salut tout le monde ! En semaine, je me lève à six heures et demie. Je prends mon petit-déjeuner et je vais à l'université en bus. Le matin, j'ai des cours. L'après-midi, je finis mes devoirs et je joue au badminton. Le soir, je dîne à huit heures et je me couche à vingt-deux heures trente."
+      },
+      {
+        id: 'ps5', title: 'La France et la Francophonie', english: 'France and the Francophone World', time: '3 min',
+        outline: ['Intro: Qu’est-ce que la Francophonie ?', 'Point 1: La France (capitale, langue, culture).', 'Point 2: Autres pays francophones (Canada, Belgique, Suisse, Sénégal).', 'Point 3: Pourquoi le français est une langue globale.', 'Conclusion: L’importance du dialogue interculturel.'],
+        script: "Bonjour ! Aujourd'hui, je parle de la Francophonie. La France est en Europe, et sa capitale est Paris. Mais le français est aussi parlé au Canada, en Belgique, en Suisse et dans plusieurs pays d'Afrique. Apprendre le français ouvre beaucoup de portes culturelles."
+      },
+      {
+        id: 'ps6', title: 'Les saisons et la météo', english: 'Seasons and Weather', time: '2 min',
+        outline: ['Intro: Les quatre saisons en français.', 'Point 1: Le printemps et l’été.', 'Point 2: L’automne et l’hiver.', 'Point 3: Ma saison préférée et pourquoi.', 'Conclusion: Comparaison rapide Inde vs France.'],
+        script: "En France, il y a quatre saisons : le printemps, l'été, l'automne et l'hiver. Au printemps, il fait beau. En été, il fait chaud. En hiver, il fait froid et parfois il neige. Moi, je préfère l'hiver parce que je peux boire du chocolat chaud."
+      },
+      {
+        id: 'ps7', title: 'Mes loisirs et passions', english: 'My Hobbies and Passions', time: '2–3 min',
+        outline: ['Intro: Ce que j’aime faire pendant mon temps libre.', 'Point 1: Un sport (jouer à / faire de).', 'Point 2: La musique ou un instrument (jouer de).', 'Point 3: Lecture, cinéma ou voyage.', 'Conclusion: Pourquoi les loisirs sont importants.'],
+        script: "Pendant mon temps libre, j'adore écouter de la musique et jouer de la guitare. Le week-end, je fais du vélo dans le parc et je joue au football avec mes amis. Le soir, j'aime lire des romans. Les loisirs réduisent le stress."
+      },
+      {
+        id: 'ps8', title: 'La cuisine française vs indienne', english: 'French vs. Indian Cuisine', time: '2–3 min',
+        outline: ['Intro: Deux cultures gastronomiques célèbres.', 'Point 1: Exemples de plats français (croissant, crêpe, ratatouille).', 'Point 2: Exemples de plats indiens (dosa, biryani, curry).', 'Point 3: Différences de saveurs et d’horaires de repas.', 'Conclusion: Les deux sont délicieuses !'],
+        script: "La France et l'Inde sont célèbres pour leur cuisine. En France, on aime le pain, le fromage et les croissants. En Inde, nous mangeons du riz, des épices et du dosa. Les deux cuisines ont une histoire très riche."
+      },
+      {
+        id: 'ps9', title: 'Les transports en commun', english: 'Public Transport', time: '2–3 min',
+        outline: ['Intro: Comment je me déplace chaque jour.', 'Point 1: Avantages du bus, du train et du métro.', 'Point 2: Le vélo et la marche à pied.', 'Point 3: Réduire la pollution en ville.', 'Conclusion: L’avenir des transports durables.'],
+        script: "Dans les grandes villes, les transports en commun sont essentiels. Je prends le bus ou le métro pour éviter le trafic. Pour les petits trajets, j'aime marcher à pied ou faire du vélo. C'est économique et bon pour la planète."
+      },
+      {
+        id: 'ps10', title: 'Un monument français célèbre', english: 'A Famous French Monument', time: '2–3 min',
+        outline: ['Intro: La Tour Eiffel (où elle se trouve).', 'Point 1: Date de construction et créateur (Gustave Eiffel).', 'Point 2: Ce que les touristes font là-bas.', 'Point 3: Autres monuments (le Louvre, Notre-Dame).', 'Conclusion: Mon rêve de visiter Paris.'],
+        script: "La Tour Eiffel est le monument le plus célèbre de Paris. Elle se trouve près de la Seine. Des millions de touristes la visitent chaque année pour admirer la vue. J'espère visiter Paris un jour !"
+      },
+      {
+        id: 'ps11', title: 'La répartition des tâches domestiques en France', english: 'Sharing Household Chores in France', time: '2–3 min',
+        outline: ['Intro: Quelles sont les tâches domestiques ?', 'Point 1: Cuisiner, nettoyer, faire les courses.', 'Point 2: L’importance du partage équitable en famille.', 'Point 3: Ma contribution à la maison.', 'Conclusion: L’entraide rend la vie plus facile.'],
+        script: "Aujourd'hui, en France et partout dans le monde, on parle de la répartition des tâches domestiques. Faire la cuisine, laver la vaisselle et nettoyer la maison sont des responsabilités partagées. Chez moi, j'aide mes parents le week-end."
+      },
+      {
+        id: 'ps12', title: 'Mon voyage de rêve', english: 'My Dream Trip', time: '2–3 min',
+        outline: ['Intro: Le pays/la ville que je veux visiter.', 'Point 1: Comment y aller (en avion / en train).', 'Point 2: Les endroits à voir et la nourriture à goûter.', 'Point 3: Avec qui je veux voyager.', 'Conclusion: Pourquoi ce voyage est spécial.'],
+        script: "Mon voyage de rêve est un séjour à Nice dans le sud de la France. Je veux voyager en avion avec mes meilleurs amis. Nous allons visiter la plage, les musées et manger des crêpes. Ce sera fantastique !"
+      }
+    ];
+
+    const LAB_RESOURCES = [
+      { category: 'Interactive Platforms', name: 'TV5 Monde Apprendre', url: 'https://apprendre.tv5monde.com', desc: 'Audio-visual listening and written comprehension exercises across CEFR levels.' },
+      { category: 'Interactive Platforms', name: 'Français Facile', url: 'https://www.francaisfacile.com', desc: 'Free grammar lessons, vocabulary drills, and self-checking exercises.' },
+      { category: 'Grammar & Vocabulary', name: 'Le Point du FLE', url: 'https://www.lepointdufle.net', desc: 'Comprehensive grammar sheets, conjugation guides, and interactive links.' },
+      { category: 'Games & Online Quizzes', name: 'Bonjour de France', url: 'https://www.bonjourdefrance.com', desc: 'Interactive quizzes, reading passages, and fun language activities.' },
+      { category: 'Games & Online Quizzes', name: 'LearningApps', url: 'https://learningapps.org', desc: 'Interactive matching, audio, and sorting exercises for A1 learners.' },
+      { category: 'Audio & Podcasts', name: 'Podcast Français Facile', url: 'https://www.podcastfrancaisfacile.com', desc: 'Slow-paced French dialogues with transcripts for listening and pronunciation.' },
+      { category: 'Audio & Podcasts', name: 'RFI Savoirs', url: 'https://savoirs.rfi.fr', desc: 'Authentic radio segments and listening practice in clear French.' },
+      { category: 'Culture & Civilization', name: 'Institut Français', url: 'https://www.institutfrancais.com', desc: 'Cultural events, cinema, literature, and Francophone civilization resources.' },
+      { category: 'Culture & Civilization', name: 'Culturethèque', url: 'https://www.culturetheque.com', desc: 'Alliance Française digital library with e-books, magazines, and audio.' }
+    ];
+
+    const LAB_ORAL_EXAM_POOL = [
+      { id: 'oe1', q: 'Comment vous appelez-vous et quel âge avez-vous ?', en: 'What is your name and how old are you?', model: "Je m'appelle Rohan et j'ai dix-neuf ans.", keywords: ['appelle', 'ans'] },
+      { id: 'oe2', q: 'Présentez votre famille en deux phrases.', en: 'Introduce your family in two sentences.', model: "Dans ma famille, nous sommes quatre. Mon père est ingénieur et ma mère est professeur.", keywords: ['famille', 'père', 'mère'] },
+      { id: 'oe3', q: 'Quelle heure est-il maintenant ?', en: 'What time is it right now?', model: "Il est dix heures et demie du matin.", keywords: ['heures'] },
+      { id: 'oe4', q: 'Quel temps fait-il dans votre ville aujourd’hui ?', en: 'What is the weather like in your city today?', model: "Aujourd'hui, il fait chaud et il fait beau.", keywords: ['fait'] },
+      { id: 'oe5', q: 'Comment allez-vous à l’université ?', en: 'How do you go to the university?', model: "Je vais à l'université en bus / à pied.", keywords: ['vais', 'université'] },
+      { id: 'oe6', q: 'Que faites-vous le week-end ?', en: 'What do you do on weekends?', model: "Le week-end, je me repose, j'écoute de la musique et je joue au football.", keywords: ['week-end', 'joue', 'repose'] },
+      { id: 'oe7', q: 'Où habitez-vous et quelle est votre nationalité ?', en: 'Where do you live and what is your nationality?', model: "J'habite à Chennai en Inde et je suis indien / indienne.", keywords: ['habite', 'suis'] },
+      { id: 'oe8', q: 'Quelle est votre saison préférée et pourquoi ?', en: 'What is your favorite season and why?', model: "Je préfère l'hiver parce qu'il fait frais.", keywords: ['préfère', 'parce'] },
+      { id: 'oe9', q: 'À quelle heure vous levez-vous le matin ?', en: 'What time do you get up in the morning?', model: "Je me lève à six heures et demie du matin.", keywords: ['lève', 'heures'] },
+      { id: 'oe10', q: 'Quels sports ou loisirs aimez-vous ?', en: 'What sports or hobbies do you like?', model: "J'aime jouer au tennis et regarder des films.", keywords: ['aime', 'jouer'] }
+    ];
+
+    /* =========================================================================
+       USER & PROGRESS PERSISTENCE (localStorage)
+       ========================================================================= */
+    function loadUsers() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_USERS_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+    }
+
+    function getActiveReg() {
+      return localStorage.getItem(STORAGE_SESSION_KEY) || null;
+    }
+
+    function getActiveUser() {
+      const reg = getActiveReg();
+      if (!reg) return null;
+      const users = loadUsers();
+      return users[reg] || null;
+    }
+
+    function updateActiveUser(updater) {
+      const reg = getActiveReg();
+      if (!reg) return;
+      const users = loadUsers();
+      if (!users[reg]) return;
+      updater(users[reg]);
+      saveUsers(users);
+    }
+
+    function ensureLangProgress(user, langId) {
+      if (!user.progress) user.progress = {};
+      if (!user.progress[langId]) {
+        user.progress[langId] = {
+          notesRead: [],        // array of module IDs
+          answered: {},         // { questionId: { correct: boolean } }
+          modulesCompleted: [], // array of module IDs
+          quizBest: {},         // { moduleId: bestScoreOutOf10 }
+          quizAttempts: {},     // { moduleId: attemptCount }
+          lab: {
+            experimentsDone: [],
+            avAnswered: {},
+            pronPracticed: [],
+            rpPracticed: [],
+            gdReviewed: [],
+            presPracticed: [],
+            oralAnswered: {}
+          }
+        };
+      }
+      if (!user.progress[langId].quizBest) user.progress[langId].quizBest = {};
+      if (!user.progress[langId].quizAttempts) user.progress[langId].quizAttempts = {};
+      if (!user.progress[langId].lab) {
+        user.progress[langId].lab = {
+          experimentsDone: [],
+          avAnswered: {},
+          pronPracticed: [],
+          rpPracticed: [],
+          gdReviewed: [],
+          presPracticed: [],
+          oralAnswered: {}
+        };
+      }
+      return user.progress[langId];
+    }
+
+    function calculateLanguageStats(user, langId) {
+      const mods = getLanguageModules(langId);
+      const prog = ensureLangProgress(user, langId);
+      const totalModules = mods.length;
+      const totalQuestions = mods.reduce((sum, m) => sum + (m.questions ? m.questions.length : 0), 0);
+
+      const notesReadCount = prog.notesRead.length;
+      const answeredIds = Object.keys(prog.answered);
+      const answeredCount = answeredIds.length;
+      const correctCount = answeredIds.filter(id => prog.answered[id].correct).length;
+      const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+
+      // Completed module = notes read AND at least 1 question answered (or all questions for full completion)
+      let overallPct = 0;
+      if (totalQuestions > 0) {
+        const notesWeight = (notesReadCount / totalModules) * 40;
+        const quizWeight = (correctCount / totalQuestions) * 60;
+        overallPct = Math.min(100, Math.round(notesWeight + quizWeight));
+      }
+
+      const modulesCompleted = mods.filter(m => {
+        if (m.isPlaceholder) return false;
+        const isNoteDone = prog.notesRead.includes(m.id);
+        const allQDone = m.questions.length > 0 && m.questions.every(q => prog.answered[q.id]?.correct);
+        return isNoteDone && allQDone;
+      }).length;
+
+      return {
+        totalModules,
+        modulesCompleted,
+        notesReadCount,
+        totalQuestions,
+        answeredCount,
+        correctCount,
+        accuracy,
+        overallPct
+      };
+    }
+
+    /* =========================================================================
+       APP VIEW STATE
+       ========================================================================= */
+    let appState = {
+      view: 'auth-signup',   // 'auth-signup' | 'auth-signin' | 'language-select' | 'dashboard' | 'module' | 'lab'
+      mode: 'theory',        // 'theory' | 'lab'
+      labSection: 'overview', // 'overview' | 'exp1' | 'exp2' | 'exp3' | 'exp4' | 'exp5' | 'oral'
+      exp4SubTab: 'gd',      // 'gd' | 'presentation'
+      showTranscript: {},    // { avId: boolean }
+      showOralModel: {},     // { oeId: boolean }
+      oralAttempt: 0,
+      labFeedback: {},       // { itemId: { ok: boolean, heard: string } }
+      activeModuleId: 1,
+      activeTab: 'notes',    // 'notes' | 'practice' | 'quiz'
+      filterDifficulty: 'All Levels',
+      filterType: 'All Types',
+      mcqSelections: {},     // { qId: option }
+      typedValues: {},       // { qId: text }
+      quizSelections: {},    // { qId: option } for current active quiz
+      quizAttemptSeedOffset: {}, // { moduleId: number }
+      recognition: null,
+      isRecording: false
+    };
+
+    const root = document.getElementById('app-root');
+    const header = document.getElementById('app-header');
+
+    function showModal(title, body) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').textContent = body;
+      document.getElementById('app-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('app-modal').classList.add('hidden');
+    }
+
+    function toggleProfileMenu() {
+      document.getElementById('profile-menu').classList.toggle('hidden');
+    }
+
+    function stopSpeech() {
+      if (appState.recognition) {
+        try { appState.recognition.stop(); } catch (e) {}
+        appState.recognition = null;
+      }
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      appState.isRecording = false;
+    }
+
+    function switchMode(mode) {
+      stopSpeech();
+      appState.mode = mode;
+      const tBtn = document.getElementById('mode-btn-theory');
+      const lBtn = document.getElementById('mode-btn-lab');
+      if (tBtn && lBtn) {
+        if (mode === 'theory') {
+          tBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs';
+          lBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+        } else {
+          lBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs';
+          tBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+        }
+      }
+      if (mode === 'lab') {
+        appState.view = 'lab';
+      } else {
+        appState.view = 'dashboard';
+      }
+      render();
+    }
+
+    function setLabSection(sec) {
+      stopSpeech();
+      appState.labSection = sec;
+      render();
+    }
+
+    function playFrenchAudio(text, rate = 1) {
+      if (!('speechSynthesis' in window)) {
+        showModal('Audio Unavailable', 'Your browser does not support Web Speech Synthesis for audio playback.');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'fr-FR';
+        utter.rate = rate;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showModal('Audio Error', 'Unable to play French audio right now.');
+      }
+    }
+
+    function toggleLabArrayItem(key, itemId) {
+      const user = getActiveUser();
+      const langId = user.activeLanguage || 'french';
+      updateActiveUser(u => {
+        const lab = ensureLangProgress(u, langId).lab;
+        if (!lab[key]) lab[key] = [];
+        const idx = lab[key].indexOf(itemId);
+        if (idx >= 0) lab[key].splice(idx, 1);
+        else lab[key].push(itemId);
+      });
+      render();
+    }
+
+    function answerAvQuestion(qId, option, correctAnswer) {
+      const user = getActiveUser();
+      const langId = user.activeLanguage || 'french';
+      updateActiveUser(u => {
+        const lab = ensureLangProgress(u, langId).lab;
+        lab.avAnswered[qId] = { picked: option, correct: option === correctAnswer };
+      });
+      render();
+    }
+
+    function recordLabSpeech(itemId, keywords, progressArrayKey = null, oralId = null) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showModal('Speech Recognition Unavailable', 'Your browser does not support Web Speech API (fr-FR). Please practice speaking aloud and use the mark/check buttons.');
+        return;
+      }
+      if (appState.isRecording) {
+        stopSpeech();
+        render();
+        return;
+      }
+      try {
+        const rec = new SpeechRecognition();
+        rec.lang = 'fr-FR';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        appState.recognition = rec;
+        appState.isRecording = true;
+
+        const btn = document.getElementById(`lab-mic-${itemId}`);
+        if (btn) btn.classList.add('recording-pulse', 'bg-rose-600', 'text-white');
+
+        rec.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          const norm = normalizeText(transcript);
+          const matched = (keywords || []).filter(k => norm.includes(normalizeText(k)));
+          const ok = matched.length >= Math.max(1, Math.floor((keywords || []).length / 2));
+          appState.labFeedback[itemId] = { ok, heard: transcript };
+          if (progressArrayKey) {
+            const user = getActiveUser();
+            const langId = user.activeLanguage || 'french';
+            updateActiveUser(u => {
+              const lab = ensureLangProgress(u, langId).lab;
+              if (!lab[progressArrayKey].includes(itemId)) lab[progressArrayKey].push(itemId);
+            });
+          }
+          if (oralId) {
+            appState.showOralModel[oralId] = true;
+            const user = getActiveUser();
+            const langId = user.activeLanguage || 'french';
+            updateActiveUser(u => {
+              const lab = ensureLangProgress(u, langId).lab;
+              lab.oralAnswered[oralId] = { ok, heard: transcript };
+            });
+          }
+          appState.isRecording = false;
+          render();
+        };
+        rec.onerror = () => {
+          appState.isRecording = false;
+          appState.labFeedback[itemId] = { ok: false, heard: 'Audio not clear — try again.' };
+          render();
+        };
+        rec.onend = () => {
+          appState.isRecording = false;
+          if (btn) btn.classList.remove('recording-pulse', 'bg-rose-600', 'text-white');
+        };
+        rec.start();
+      } catch (e) {
+        showModal('Microphone Error', 'Could not start microphone access.');
+      }
+    }
+
+    function refreshOralExam() {
+      appState.oralAttempt += 1;
+      appState.showOralModel = {};
+      render();
+    }
+
+    function setFilterDifficulty(level) {
+      appState.filterDifficulty = level;
+      render();
+    }
+
+    function setFilterType(type) {
+      appState.filterType = type;
+      render();
+    }
+
+    function getActiveQuizQuestions(user, langId, moduleId) {
+      if (langId !== 'french') return [];
+      const pool = FRENCH_QUIZ_POOLS[moduleId] || [];
+      const prog = ensureLangProgress(user, langId);
+      const attempt = (prog.quizAttempts[moduleId] || 0) + (appState.quizAttemptSeedOffset[moduleId] || 0);
+      const seedStr = `${user.regNo || user.email}::${moduleId}::${attempt}`;
+      const selected = seededShuffle(pool, seedStr).slice(0, 10);
+      return selected.map((q, idx) => ({
+        ...q,
+        shuffledOptions: seededShuffle(q.options, `${seedStr}::opt::${q.id}::${idx}`)
+      }));
+    }
+
+    function selectQuizOption(moduleId, qId, option) {
+      const user = getActiveUser();
+      const langId = user.activeLanguage || 'french';
+      const questions = getActiveQuizQuestions(user, langId, moduleId);
+      const q = questions.find(item => item.id === qId);
+      if (!q || appState.quizSelections[qId]) return;
+
+      appState.quizSelections[qId] = option;
+
+      // Check if all 10 quiz questions are now answered -> save best score
+      const allAnswered = questions.every(item => !!appState.quizSelections[item.id]);
+      if (allAnswered) {
+        const score = questions.reduce((sum, item) => sum + (appState.quizSelections[item.id] === item.answer ? 1 : 0), 0);
+        updateActiveUser(u => {
+          const prog = ensureLangProgress(u, langId);
+          const prev = prog.quizBest[moduleId];
+          if (prev === undefined || score > prev) prog.quizBest[moduleId] = score;
+        });
+      }
+      render();
+    }
+
+    function startNewShuffledQuiz(moduleId) {
+      const user = getActiveUser();
+      const langId = user.activeLanguage || 'french';
+      const prevQuestions = getActiveQuizQuestions(user, langId, moduleId);
+      prevQuestions.forEach(q => delete appState.quizSelections[q.id]);
+
+      updateActiveUser(u => {
+        const prog = ensureLangProgress(u, langId);
+        prog.quizAttempts[moduleId] = (prog.quizAttempts[moduleId] || 0) + 1;
+      });
+      render();
+    }
+
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[’']/g, "'")
+        .replace(/[.!?,;:]+$/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function insertAccent(qId, ch) {
+      const input = document.getElementById(`input-${qId}`);
+      if (!input) return;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, start) + ch + input.value.slice(end);
+      appState.typedValues[qId] = input.value;
+      input.focus();
+      input.setSelectionRange(start + 1, start + 1);
+    }
+
+    function chooseMcq(qId, option) {
+      appState.mcqSelections[qId] = option;
+      render();
+    }
+
+    function checkQuestion(qId, overrideCorrect = null) {
+      const user = getActiveUser();
+      const langId = user.activeLanguage || 'french';
+      const mod = getLanguageModules(langId).find(m => m.id === appState.activeModuleId);
+      if (!mod) return;
+      const q = mod.questions.find(item => item.id === qId);
+      if (!q) return;
+
+      let correct = false;
+
+      if (q.type === 'mcq') {
+        const picked = appState.mcqSelections[qId];
+        if (!picked) {
+          showModal('Select an Option', 'Please choose one of the options before checking your answer.');
+          return;
+        }
+        correct = picked === q.answer;
+      } else if (q.type === 'type') {
+        const input = document.getElementById(`input-${qId}`);
+        const val = input ? input.value : '';
+        appState.typedValues[qId] = val;
+        if (!normalizeText(val)) {
+          showModal('Enter Your Answer', 'Please type your response in the input field first.');
+          return;
+        }
+        correct = q.accepted.some(acc => normalizeText(acc) === normalizeText(val));
+      } else if (q.type === 'speak') {
+        if (overrideCorrect !== null) {
+          correct = overrideCorrect;
+        } else {
+          const spoken = normalizeText(document.getElementById(`transcript-${qId}`)?.textContent || '');
+          if (!spoken || spoken.includes('tap the microphone')) {
+            showModal('Record or Self-Check', 'Tap the microphone to speak in French, or use the self-check buttons below.');
+            return;
+          }
+          const matched = (q.keywords || []).filter(k => spoken.includes(normalizeText(k)));
+          correct = matched.length >= Math.max(1, Math.floor((q.keywords || []).length / 2));
+        }
+      }
+
+      updateActiveUser(u => {
+        const prog = ensureLangProgress(u, langId);
+        prog.answered[qId] = { correct, lastChecked: Date.now() };
+      });
+
+      render();
+    }
+
+    function resetQuestion(qId) {
+      const user = getActiveUser();
+      const langId = user.activeLanguage || 'french';
+      updateActiveUser(u => {
+        const prog = ensureLangProgress(u, langId);
+        delete prog.answered[qId];
+      });
+      delete appState.mcqSelections[qId];
+      delete appState.typedValues[qId];
+      render();
+    }
+
+    function toggleSpeechForQuestion(qId) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showModal('Speech Recognition Unavailable', 'Your browser does not support Web Speech API (fr-FR). Read the target phrase aloud and use the self-check buttons below.');
+        return;
+      }
+
+      if (appState.isRecording) {
+        stopSpeech();
+        render();
+        return;
+      }
+
+      try {
+        const rec = new SpeechRecognition();
+        rec.lang = 'fr-FR';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        appState.recognition = rec;
+        appState.isRecording = true;
+
+        const tEl = document.getElementById(`transcript-${qId}`);
+        const btn = document.getElementById(`mic-btn-${qId}`);
+        if (tEl) tEl.textContent = 'Listening in French (fr-FR)...';
+        if (btn) btn.classList.add('recording-pulse', 'bg-rose-600');
+
+        rec.onresult = (event) => {
+          const text = event.results[0][0].transcript;
+          if (tEl) tEl.textContent = text;
+          appState.isRecording = false;
+          if (btn) btn.classList.remove('recording-pulse', 'bg-rose-600');
+          checkQuestion(qId);
+        };
+
+        rec.onerror = () => {
+          appState.isRecording = false;
+          if (btn) btn.classList.remove('recording-pulse', 'bg-rose-600');
+          if (tEl) tEl.textContent = 'Could not capture clear audio. Try again or use self-check below.';
+        };
+
+        rec.onend = () => {
+          appState.isRecording = false;
+          if (btn) btn.classList.remove('recording-pulse', 'bg-rose-600');
+        };
+
+        rec.start();
+      } catch (e) {
+        showModal('Microphone Error', 'Unable to start microphone access. You can still use the self-check buttons below.');
+      }
+    }
+
+    /* =========================================================================
+       RENDER FUNCTIONS
+       ========================================================================= */
+    function render() {
+      syncHeader();
+      // Keep Theory/Lab header toggle highlighted accurately
+      const tBtn = document.getElementById('mode-btn-theory');
+      const lBtn = document.getElementById('mode-btn-lab');
+      if (tBtn && lBtn) {
+        if (appState.view === 'lab' || appState.mode === 'lab') {
+          lBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs';
+          tBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+        } else {
+          tBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs';
+          lBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+        }
+      }
+      switch (appState.view) {
+        case 'auth-signup':
+          renderSignup();
+          break;
+        case 'auth-signin':
+          renderSignin();
+          break;
+        case 'language-select':
+          renderLanguageSelect();
+          break;
+        case 'dashboard':
+          renderDashboard();
+          break;
+        case 'module':
+          renderModuleView();
+          break;
+        case 'lab':
+          renderLabView();
+          break;
+        default:
+          renderSignup();
+      }
+    }
+
+    function renderSignup() {
+      const existingCount = Object.keys(loadUsers()).length;
+      root.innerHTML = `
+        <div class="min-h-[82vh] flex items-center justify-center py-6">
+          <div class="w-full max-w-md card-surface p-7 sm:p-8">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+              </div>
+              <div>
+                <h1 class="text-xl font-extrabold text-slate-900">Welcome to PolyGo</h1>
+                <p class="text-xs font-medium text-slate-500">University Foreign Language Learning Platform</p>
+              </div>
+            </div>
+
+            <h2 class="text-lg font-bold text-slate-900 mb-1">Create your student profile</h2>
+            <p class="text-sm text-slate-500 mb-5">Your credentials and course progress are saved locally on this device.</p>
+
+            <form onsubmit="handleSignup(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
+                <input id="su-name" type="text" required placeholder="e.g., Aarav Krishnan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Registration Number</label>
+                <input id="su-reg" type="text" required placeholder="e.g., 24BCE1001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-sm uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">University Email</label>
+                <input id="su-email" type="email" required placeholder="name@university.ac.in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                <input id="su-password" type="password" required minlength="4" placeholder="Create a password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-sm" />
+    function renderLabView() {
+      const user = getActiveUser();
+      const langId = user.activeLanguage || 'french';
+      const langObj = LANGUAGES.find(l => l.id === langId) || LANGUAGES[0];
+      const prog = ensureLangProgress(user, langId);
+      const lab = prog.lab;
+
+      if (langId !== 'french') {
+        root.innerHTML = `
+          <div class="max-w-3xl mx-auto card-surface p-10 text-center">
+            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3 font-bold">${langObj.code}</div>
+            <h1 class="text-xl font-bold text-slate-900">${langObj.name} Lab Component</h1>
+            <p class="text-sm text-slate-500 mt-2">Lab experiments, listening drills, role-plays, and speaking topics for ${langObj.name} are ready to be added module by module.</p>
+            <button onclick="switchMode('theory')" class="mt-5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Switch to Theory</button>
+          </div>
+        `;
+        return;
+      }
+
+      const tabs = [
+        { id: 'overview', label: 'Overview' },
+        { id: 'exp1', label: 'Exp 1: Audio-Visual' },
+        { id: 'exp2', label: 'Exp 2: Pronunciation' },
+        { id: 'exp3', label: 'Exp 3: Role-Plays' },
+        { id: 'exp4', label: 'Exp 4: GD & Presentations' },
+        { id: 'exp5', label: 'Exp 5: Digital Hub' },
+        { id: 'oral', label: 'Oral Exam Simulator' }
+      ];
+
+      let bodyHtml = '';
+      if (appState.labSection === 'overview') {
+        bodyHtml = `
+          <div class="space-y-5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="card-surface p-4">
+                <div class="text-xs font-medium text-slate-500">Experiments Completed</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">${lab.experimentsDone.length}<span class="text-sm font-semibold text-slate-400"> / 5</span></div>
+              </div>
+              <div class="card-surface p-4">
+                <div class="text-xs font-medium text-slate-500">Pronunciation Practiced</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">${lab.pronPracticed.length}<span class="text-sm font-semibold text-slate-400"> / ${LAB_EXP2_PRONUNCIATION.length}</span></div>
+              </div>
+              <div class="card-surface p-4">
+                <div class="text-xs font-medium text-slate-500">GD Topics Reviewed</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">${lab.gdReviewed.length}<span class="text-sm font-semibold text-slate-400"> / ${LAB_GD_TOPICS.length}</span></div>
+              </div>
+              <div class="card-surface p-4">
+                <div class="text-xs font-medium text-slate-500">Presentations Practiced</div>
+                <div class="text-2xl font-extrabold text-slate-900 mt-1">${lab.presPracticed.length}<span class="text-sm font-semibold text-slate-400"> / ${LAB_PRESENTATION_TOPICS.length}</span></div>
+              </div>
+            </div>
+
+            <div class="card-surface p-6">
+              <h2 class="text-lg font-bold text-slate-900 mb-3">Indicative Lab Experiments (15 Hours)</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${[
+                  { id: 'exp1', num: 1, title: 'Interactive Audio-Visual Learning', hrs: '3 hrs' },
+                  { id: 'exp2', num: 2, title: 'Lab Listening & Pronunciation Drills', hrs: '3 hrs' },
+                  { id: 'exp3', num: 3, title: 'Role-Plays & Authentic Situations', hrs: '3 hrs' },
+                  { id: 'exp4', num: 4, title: 'Group Discussions & Presentations', hrs: '3 hrs' },
+                  { id: 'exp5', num: 5, title: 'Digital & Multimedia Resources Hub', hrs: '3 hrs' }
+                ].map(e => {
+                  const done = lab.experimentsDone.includes(e.num);
+                  return `
+                    <div class="p-4 rounded-xl border ${done ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'} flex items-center justify-between gap-3">
+                      <div>
+                        <div class="text-[11px] font-bold uppercase text-indigo-600">Experiment ${e.num} • ${e.hrs}</div>
+                        <button onclick="setLabSection('${e.id}')" class="text-sm font-bold text-slate-900 hover:text-indigo-700 text-left mt-0.5">${e.title}</button>
+                      </div>
+                      <button onclick="toggleLabArrayItem('experimentsDone', ${e.num})" class="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 ${done ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                        ${done ? '✓ Done' : 'Mark Done'}
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="card-surface p-6">
+              <h2 class="text-lg font-bold text-slate-900 mb-3">Modes of Lab Evaluation</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${LAB_EVALUATION_MODES.map(m => `
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <h3 class="text-sm font-bold text-slate-900">${m.title}</h3>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">${m.desc}</p>
+                    <ul class="mt-3 space-y-1">
+                      ${m.checklist.map(c => `<li class="text-[11px] text-slate-700 flex items-start gap-1.5"><span class="text-indigo-600 font-bold">•</span><span>${c}</span></li>`).join('')}
+                    </ul>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (appState.labSection === 'exp1') {
+        bodyHtml = `
+          <div class="space-y-4">
+            ${LAB_EXP1_DIALOGUES.map(d => {
+              const showTr = !!appState.showTranscript[d.id];
+              return `
+                <div class="card-surface p-6 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase text-indigo-600">Experiment 1 • ${d.duration}</span>
+                      <h3 class="text-lg font-bold text-slate-900">${d.title}</h3>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button onclick="playFrenchAudio('${d.french.replace(/'/g, "\\'")}', 1)" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">▶ Play (Normal)</button>
+                      <button onclick="playFrenchAudio('${d.french.replace(/'/g, "\\'")}', 0.75)" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">🐢 Play (0.75x)</button>
+                      <button onclick="appState.showTranscript['${d.id}']=!appState.showTranscript['${d.id}']; render();" class="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">${showTr ? 'Hide Transcript' : 'Show Transcript'}</button>
+                    </div>
+                  </div>
+                  ${showTr ? `
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <p class="text-sm font-medium text-slate-900"><strong>FR:</strong> ${d.french}</p>
+                      <p class="text-xs text-slate-600"><strong>EN:</strong> ${d.english}</p>
+                    </div>
+                  ` : ''}
+                  <div class="space-y-3 pt-2 border-t border-slate-100">
+                    ${d.questions.map(q => {
+                      const ans = lab.avAnswered[q.id];
+                      return `
+                        <div>
+                          <p class="text-sm font-semibold text-slate-800 mb-2">${q.prompt}</p>
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${q.options.map(opt => {
+                              let cls = 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
+                              if (ans) {
+                                if (opt === q.answer) cls = 'border-emerald-500 bg-emerald-50 text-emerald-800 font-semibold';
+                                else if (opt === ans.picked) cls = 'border-rose-500 bg-rose-50 text-rose-800 font-semibold';
+                              }
+                              return `<button onclick="answerAvQuestion('${q.id}', '${opt.replace(/'/g, "\\'")}', '${q.answer.replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl border text-xs text-left ${cls}">${opt}</button>`;
+                            }).join('')}
+                          </div>
+                          ${ans ? `<p class="text-xs mt-1.5 font-medium ${ans.correct ? 'text-emerald-700' : 'text-rose-700'}">${ans.correct ? '✓ Correct!' : '✗ Expected: ' + q.answer} — ${q.explanation}</p>` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (appState.labSection === 'exp2') {
+        bodyHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${LAB_EXP2_PRONUNCIATION.map(item => {
+              const fb = appState.labFeedback[item.id];
+              const done = lab.pronPracticed.includes(item.id);
+              return `
+                <div class="card-surface p-5 flex flex-col justify-between ${fb ? (fb.ok ? 'border-emerald-300' : 'border-rose-300') : ''}">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <span class="text-[11px] font-bold uppercase text-indigo-600">${item.category}</span>
+                      ${done ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Practiced</span>` : ''}
+                    </div>
+                    <p class="text-base font-bold text-slate-900">${item.phrase}</p>
+                    <p class="text-xs font-mono text-indigo-700 mt-1">[ ${item.phonetic} ]</p>
+                    <p class="text-xs text-slate-500 mt-1">${item.meaning}</p>
+                  </div>
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <button onclick="playFrenchAudio('${item.phrase.replace(/'/g, "\\'")}', 0.9)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">▶ Listen</button>
+                    <button id="lab-mic-${item.id}" onclick='recordLabSpeech("${item.id}", ${JSON.stringify(item.keywords)}, "pronPracticed")' class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">🎙 Speak & Check</button>
+                  </div>
+                  ${fb ? `
+                    <div class="mt-3 p-2.5 rounded-lg text-xs border ${fb.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}">
+                      <strong>${fb.ok ? '✓ Clear pronunciation!' : '✗ Keep practicing:'}</strong> Heard “${fb.heard}”
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (appState.labSection === 'exp3') {
+        bodyHtml = `
+          <div class="space-y-4">
+            ${LAB_EXP3_ROLEPLAYS.map(rp => {
+              const fullFr = rp.lines.map(l => l.fr).join(' ');
+              const done = lab.rpPracticed.includes(rp.id);
+              return `
+                <div class="card-surface p-6">
+                  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                      <span class="text-[11px] font-bold uppercase text-indigo-600">${rp.module}</span>
+                      <h3 class="text-lg font-bold text-slate-900">${rp.title}</h3>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button onclick="playFrenchAudio('${fullFr.replace(/'/g, "\\'")}', 0.92)" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">▶ Play Dialogue</button>
+                      <button onclick="toggleLabArrayItem('rpPracticed', '${rp.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold ${done ? 'bg-emerald-600 text-white' : 'border border-slate-200 text-slate-700 hover:bg-slate-50'}">${done ? '✓ Practiced' : 'Mark Practiced'}</button>
+                    </div>
+                  </div>
+                  <div class="space-y-2.5">
+                    ${rp.lines.map(l => `
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="text-[11px] font-bold text-slate-500">${l.speaker}</div>
+                        <div class="text-sm font-semibold text-slate-900 mt-0.5">${l.fr}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${l.en}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <div class="mt-3 flex flex-wrap gap-1.5">
+                    ${rp.phrases.map(p => `<span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">${p}</span>`).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (appState.labSection === 'exp4') {
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+              <button onclick="appState.exp4SubTab='gd'; render();" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold ${appState.exp4SubTab === 'gd' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}">Group Discussion Topics (${LAB_GD_TOPICS.length})</button>
+              <button onclick="appState.exp4SubTab='presentation'; render();" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold ${appState.exp4SubTab === 'presentation' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}">Presentation Topics (${LAB_PRESENTATION_TOPICS.length})</button>
+            </div>
+            ${appState.exp4SubTab === 'gd' ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${LAB_GD_TOPICS.map(gd => {
+                  const done = lab.gdReviewed.includes(gd.id);
+                  return `
+                    <div class="card-surface p-5 space-y-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="flex items-center gap-1.5 mb-1">
+                            <span class="text-[11px] font-bold uppercase text-indigo-600">${gd.theme}</span>
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${gd.difficulty}</span>
+                          </div>
+                          <h3 class="text-base font-bold text-slate-900">${gd.title}</h3>
+                          <p class="text-xs text-slate-500">${gd.english}</p>
+                        </div>
+                        <button onclick="toggleLabArrayItem('gdReviewed', '${gd.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 ${done ? 'bg-emerald-600 text-white' : 'border border-slate-200 text-slate-600'}">${done ? '✓ Reviewed' : 'Mark'}</button>
+                      </div>
+                      <div>
+                        <p class="text-[11px] font-bold text-slate-700">Key Vocabulary</p>
+                        <div class="flex flex-wrap gap-1 mt-1">${gd.vocab.map(v => `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700">${v}</span>`).join('')}</div>
+                      </div>
+                      <div>
+                        <p class="text-[11px] font-bold text-slate-700">Opinion Starters</p>
+                        <p class="text-xs text-indigo-700 mt-0.5">${gd.starters.join(' • ')}</p>
+                      </div>
+                      <div class="grid grid-cols-1 gap-1.5 text-xs">
+                        <div class="p-2.5 rounded-lg bg-emerald-50/70 text-emerald-900"><strong>Pour:</strong> ${gd.pros.join(' ')}</div>
+                        <div class="p-2.5 rounded-lg bg-rose-50/70 text-rose-900"><strong>Contre:</strong> ${gd.cons.join(' ')}</div>
+                      </div>
+                      <div class="text-xs text-slate-600"><strong>Follow-up:</strong> ${gd.followups.join(' / ')}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${LAB_PRESENTATION_TOPICS.map(ps => {
+                  const done = lab.presPracticed.includes(ps.id);
+                  return `
+                    <div class="card-surface p-5 space-y-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <span class="text-[11px] font-bold uppercase text-indigo-600">${ps.time}</span>
+                          <h3 class="text-base font-bold text-slate-900">${ps.title}</h3>
+                          <p class="text-xs text-slate-500">${ps.english}</p>
+                        </div>
+                        <button onclick="toggleLabArrayItem('presPracticed', '${ps.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 ${done ? 'bg-emerald-600 text-white' : 'border border-slate-200 text-slate-600'}">${done ? '✓ Practiced' : 'Mark'}</button>
+                      </div>
+                      <ul class="space-y-1 text-xs text-slate-700">
+                        ${ps.outline.map(o => `<li class="flex items-start gap-1.5"><span class="text-indigo-600 font-bold">•</span><span>${o}</span></li>`).join('')}
+                      </ul>
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center justify-between mb-1">
+                          <span class="text-[11px] font-bold text-slate-600">Starter Script (FR)</span>
+                          <button onclick="playFrenchAudio('${ps.script.replace(/'/g, "\\'")}', 0.9)" class="text-[11px] font-semibold text-indigo-600 hover:underline">▶ Listen</button>
+                        </div>
+                        <p class="text-xs text-slate-800 leading-relaxed">${ps.script}</p>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      } else if (appState.labSection === 'exp5') {
+        bodyHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${LAB_RESOURCES.map(r => `
+              <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="card-surface card-interactive p-5 block">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">${r.category}</span>
+                <h3 class="text-base font-bold text-slate-900 mt-1">${r.name} ↗</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${r.desc}</p>
+                <p class="text-[11px] font-medium text-indigo-600 mt-3 truncate">${r.url}</p>
+              </a>
+            `).join('')}
+          </div>
+        `;
+      } else if (appState.labSection === 'oral') {
+        const seed = `${user.regNo || user.email}::oral::${appState.oralAttempt}`;
+        const set = seededShuffle(LAB_ORAL_EXAM_POOL, seed).slice(0, 5);
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="card-surface p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">Oral Examination Simulator (5 Random Questions)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Listen to each faculty-style prompt, record your spoken answer in French, and compare against the A1 model answer.</p>
+              </div>
+              <button onclick="refreshOralExam()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">New 5-Question Set</button>
+            </div>
+            ${set.map((item, idx) => {
+              const fb = appState.labFeedback[item.id];
+              const showModel = !!appState.showOralModel[item.id];
+              return `
+                <div class="card-surface p-6 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">Question ${idx + 1} of 5</span>
+                    <div class="flex flex-wrap gap-2">
+                      <button onclick="playFrenchAudio('${item.q.replace(/'/g, "\\'")}', 0.9)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">▶ Listen</button>
+                      <button id="lab-mic-${item.id}" onclick='recordLabSpeech("${item.id}", ${JSON.stringify(item.keywords)}, null, "${item.id}")' class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">🎙 Record Answer</button>
+                      <button onclick="appState.showOralModel['${item.id}']=!appState.showOralModel['${item.id}']; render();" class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold">${showModel ? 'Hide Model' : 'Show Model Answer'}</button>
+                    </div>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900">${item.q}</h3>
+                  <p class="text-xs text-slate-500">${item.en}</p>
+                  ${fb ? `<div class="p-3 rounded-lg text-xs border ${fb.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}"><strong>${fb.ok ? '✓ Good response!' : '✗ Keep practicing:'}</strong> Heard “${fb.heard}”</div>` : ''}
+                  ${showModel ? `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950"><strong>Model A1 Answer:</strong> ${item.model}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="space-y-5 pb-10">
+          <div class="card-surface p-6">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full mb-2">
+              <span>${langObj.code} Lab Component</span>
+              <span>•</span>
+              <span>15 Hours • 5 Experiments</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">${langObj.name} Interactive Language Lab</h1>
+            <p class="text-sm text-slate-500 mt-1">Listening, pronunciation, role-plays, group discussions, presentations, and oral examination practice.</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${tabs.map(t => `
+              <button onclick="setLabSection('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${appState.labSection === t.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       BOOT APPLICATION
+       ========================================================================= */
+    window.onload = function () {
+      const user = getActiveUser();
+      if (!user) {
+        appState.view = Object.keys(loadUsers()).length > 0 ? 'auth-signin' : 'auth-signup';
+      } else if (!user.activeLanguage) {
+        appState.view = 'language-select';
+      } else {
+        appState.view = 'dashboard';
+      }
+      render();
+    };
+  </script>
+</body>
+</html>
